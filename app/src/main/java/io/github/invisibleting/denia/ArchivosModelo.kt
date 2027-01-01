@@ -300,13 +300,17 @@ object Operaciones {
     private fun todosLosArchivos(fuentes: List<File>) = fuentes.flatMap { f -> if (f.isDirectory) f.walkTopDown().filter { it.isFile }.toList() else listOf(f) }
 
     fun pegar(ctx: Context, destino: File) {
-        val fuentes = Portapapeles.archivos
-        val mover = Portapapeles.cortar
+        copiarA(ctx, Portapapeles.archivos, destino, Portapapeles.cortar) { if (Portapapeles.cortar) Portapapeles.vaciar() }
+    }
+
+    /** Copia o mueve [fuentes] dentro de [destino] (también lo usan la galería y el visor). */
+    fun copiarA(ctx: Context, fuentes: List<File>, destino: File, mover: Boolean, alTerminar: () -> Unit = {}) {
         if (fuentes.isEmpty()) return
         if (fuentes.any { destino.path == it.path || destino.path.startsWith(it.path + "/") }) {
             Toast.makeText(ctx, "No se puede pegar una carpeta dentro de sí misma", Toast.LENGTH_SHORT).show(); return
         }
         lanzar(ctx, if (mover) "Moviendo" else "Copiando") { avance, tocados ->
+            destino.mkdirs()
             val total = todosLosArchivos(fuentes).sumOf { it.length() }
             var hecho = 0L
             for (f in fuentes) {
@@ -322,8 +326,8 @@ object Operaciones {
                 copiarRecursivo(f, dest, tocados) { n, nombre -> hecho += n; avance(nombre, hecho, total) }
                 if (mover) { f.walkBottomUp().forEach { tocados += it.path }; f.deleteRecursively() }
             }
-            if (mover) Portapapeles.vaciar()
-            if (mover) "Movido" else "Copiado"
+            withContext(Dispatchers.Main) { alTerminar() }
+            if (mover) "Movido a ${destino.name}" else "Copiado a ${destino.name}"
         }
     }
 

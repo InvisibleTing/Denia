@@ -112,6 +112,22 @@ import kotlin.math.abs
 object Reproductor {
     var cola: List<Medio> = emptyList()
 
+    /** Reproductor con FFmpeg para el audio que el teléfono no trae (lo usan el visor y la pantalla completa). */
+    fun crear(ctx: android.content.Context): ExoPlayer {
+        val renderers = DefaultRenderersFactory(ctx)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setEnableDecoderFallback(true)
+        val extractores = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
+        return ExoPlayer.Builder(ctx, renderers)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(ctx, extractores))
+            .setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
+            .build().apply {
+                setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+                setHandleAudioBecomingNoisy(true)
+                trackSelectionParameters = trackSelectionParameters.buildUpon().setPreferredAudioLanguage("es").setPreferredTextLanguage("es").build()
+            }
+    }
+
     /** ¿Está el decodificador FFmpeg dentro del APK? (audio AC3, DTS, TrueHD…) */
     fun ffmpegDisponible(): Boolean = try {
         val c = Class.forName("androidx.media3.decoder.ffmpeg.FfmpegLibrary")
@@ -121,7 +137,7 @@ object Reproductor {
 
 @OptIn(UnstableApi::class)
 class ReproductorActivity : ComponentActivity() {
-    companion object { const val DESDE_GALERIA = "desde_galeria" }
+    companion object { const val DESDE_GALERIA = "desde_galeria"; const val POSICION = "posicion" }
 
     private var player: ExoPlayer? = null
     private var carga by mutableIntStateOf(0)
@@ -131,6 +147,7 @@ class ReproductorActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
         pantallaCompleta()
         val p = crearReproductor()
         player = p
@@ -176,7 +193,8 @@ class ReproductorActivity : ComponentActivity() {
         val inicio = cola.indexOfFirst { it.uri == uri }
         val items = if (inicio >= 0) cola.map { elemento(it.uri, it.nombre, it.mime) } else listOf(elemento(uri, nombreDe(uri), i.type))
         autoOrientado = false
-        p.setMediaItems(items, inicio.coerceAtLeast(0), posicionGuardada(uri))
+        val desde = i.getLongExtra(POSICION, -1L).takeIf { it >= 0 } ?: posicionGuardada(uri)
+        p.setMediaItems(items, inicio.coerceAtLeast(0), desde)
         p.prepare()
         p.playWhenReady = true
         carga++
@@ -218,17 +236,15 @@ class ReproductorActivity : ComponentActivity() {
 
     // ── Orientación ──
     private var autoOrientado = false
-    private fun orientarSegun(v: VideoSize) {
-        if (autoOrientado || v.width == 0 || v.height == 0) return
-        autoOrientado = true
-        val girado = v.unappliedRotationDegrees == 90 || v.unappliedRotationDegrees == 270
-        val ancho = v.width * v.pixelWidthHeightRatio
-        val horizontal = if (girado) ancho < v.height else ancho >= v.height
-        requestedOrientation = if (horizontal) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-    }
+    // Nunca fuerza horizontal: sigue al teléfono (y a su bloqueo de rotación). El botón «Girar» lo fija y lo suelta.
+    private fun orientarSegun(@Suppress("UNUSED_PARAMETER") v: VideoSize) { }
     private fun girar() {
-        requestedOrientation = if (requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        val horizontal = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        requestedOrientation = when {
+            requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_USER -> ActivityInfo.SCREEN_ORIENTATION_USER
+            horizontal -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
     }
 
     private fun pantallaCompleta() {

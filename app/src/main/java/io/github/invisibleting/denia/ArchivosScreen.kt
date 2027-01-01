@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -173,7 +174,7 @@ fun PantallaArchivos(
             if (p.ruta == null && p.categoria == null) InicioArchivos(p, abrirApps, abrirAnalizador)
             else ListaArchivos(p, abrirVisor, abrirEditor)
         }
-        TarjetaProgreso(Modifier.align(Alignment.BottomCenter))
+        TarjetaProgreso(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp))
     }
 }
 
@@ -182,14 +183,20 @@ private fun FilaPestanas() {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Explorador.pestanas.forEachIndexed { i, t ->
-            InputChip(selected = i == Explorador.activa, onClick = { Explorador.activa = i },
-                label = { Text(t.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp)) },
-                leadingIcon = { Icon(if (t.ruta == null && t.categoria == null) Icons.Filled.Home else Icons.Filled.Folder, null, Modifier.size(16.dp)) },
-                trailingIcon = if (Explorador.pestanas.size > 1) ({
-                    Icon(Icons.Filled.Close, "Cerrar pestaña", Modifier.size(16.dp).clip(CircleShape).clickable { Explorador.cerrar(i) })
-                }) else null)
+            val sel = i == Explorador.activa
+            Row(Modifier.clip(RoundedCornerShape(50))
+                .background(if (sel) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else LocalVidrio.current.relleno)
+                .clickable { Explorador.activa = i }.padding(start = 12.dp, end = if (Explorador.pestanas.size > 1) 6.dp else 12.dp, top = 7.dp, bottom = 7.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (t.ruta == null && t.categoria == null) Icons.Filled.Home else Icons.Filled.Folder, null, Modifier.size(16.dp),
+                    tint = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(start = 6.dp).widthIn(max = 120.dp))
+                if (Explorador.pestanas.size > 1) Icon(Icons.Filled.Close, "Cerrar pestaña",
+                    Modifier.padding(start = 4.dp).size(20.dp).clip(CircleShape).clickable { Explorador.cerrar(i) }.padding(3.dp))
+            }
         }
-        IconButton(onClick = { Explorador.nueva() }) { Icon(Icons.Filled.Add, "Nueva pestaña") }
+        BotonVidrio(Icons.Filled.Add, "Nueva pestaña", tam = 36.dp) { Explorador.nueva() }
     }
 }
 
@@ -250,19 +257,31 @@ private fun InicioArchivos(p: Pestana, abrirApps: () -> Unit, abrirAnalizador: (
         ).filter { it.ruta.exists() }
     }
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("Archivos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) }
+        item { EncabezadoVidrio("Archivos", "Tus carpetas, comprimidos y apps", Modifier.padding(start = 0.dp)) }
         items(almacenes, key = { it.raiz.path }) { a ->
-            Card(Modifier.fillMaxWidth().clip(CardDefaults.shape).clickable { p.irA(a.raiz) }) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (a.extraible) Icons.Filled.SdStorage else Icons.Filled.Smartphone, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(a.nombre, fontWeight = FontWeight.SemiBold)
-                        LinearProgressIndicator(progress = { if (a.total > 0) a.usado.toFloat() / a.total else 0f },
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(8.dp).clip(RoundedCornerShape(50)))
-                        Text("${tamanoLegible(a.usado)} usados de ${tamanoLegible(a.total)} · ${tamanoLegible(a.libre)} libres",
-                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val primario = MaterialTheme.colorScheme.primary
+            val acento = MaterialTheme.colorScheme.tertiary
+            val pista = MaterialTheme.colorScheme.outlineVariant
+            Row(Modifier.fillMaxWidth().vidrio(RoundedCornerShape(28.dp)).clickable { p.irA(a.raiz) }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                val f = if (a.total > 0) a.usado.toFloat() / a.total else 0f
+                Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val grosor = 9.dp.toPx()
+                        drawArc(pista, -90f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(grosor, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                        drawArc(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(primario, acento, primario)), -90f, 360f * f, false,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(grosor, cap = androidx.compose.ui.graphics.StrokeCap.Round))
                     }
+                    Text("${(f * 100).toInt()}%", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 }
+                Column(Modifier.weight(1f).padding(start = 18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (a.extraible) Icons.Filled.SdStorage else Icons.Filled.Smartphone, null, tint = primario, modifier = Modifier.size(18.dp))
+                        Text(a.nombre, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp))
+                    }
+                    Text("${tamanoLegible(a.usado)} de ${tamanoLegible(a.total)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    Text("${tamanoLegible(a.libre)} libres", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
             }
         }
         item {
@@ -317,7 +336,7 @@ private fun Titulo(t: String) {
 
 @Composable
 private fun BotonCuadro(texto: String, icono: ImageVector, modifier: Modifier, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary, alTocar: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = alTocar)
+    Column(modifier.vidrio(RoundedCornerShape(22.dp)).clickable(onClick = alTocar)
         .padding(vertical = 14.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
             Icon(icono, null, tint = color)
@@ -399,7 +418,7 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
             windowInsets = WindowInsets(0, 0, 0, 0),
             navigationIcon = { IconButton(onClick = { seleccion = emptySet() }) { Icon(Icons.Filled.Close, "Cancelar") } },
             title = { Text("${seleccion.size}", fontWeight = FontWeight.SemiBold) },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
             actions = {
                 IconButton(onClick = { Portapapeles.archivos = elegidos(); Portapapeles.cortar = false; seleccion = emptySet(); aviso(ctx, "Copiado: elige la carpeta y pega") }) { Icon(Icons.Filled.ContentCopy, "Copiar") }
                 IconButton(onClick = { Portapapeles.archivos = elegidos(); Portapapeles.cortar = true; seleccion = emptySet(); aviso(ctx, "Cortado: elige la carpeta y pega") }) { Icon(Icons.Filled.ContentCut, "Cortar") }
@@ -495,7 +514,7 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
             // Pegar aquí
             val r = p.ruta
             if (Portapapeles.archivos.isNotEmpty() && r != null && p.categoria == null && p.busqueda == null && seleccion.isEmpty() && Operaciones.actual == null) {
-                Row(Modifier.align(Alignment.BottomEnd).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 96.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { Portapapeles.vaciar() }) { Text("Cancelar") }
                     FloatingActionButton(onClick = { Operaciones.pegar(ctx, r) }) {
                         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -570,7 +589,7 @@ private fun FilaArchivo(f: File, marcado: Boolean, enSeleccion: Boolean, mostrar
 @Composable
 private fun CeldaArchivo(f: File, marcado: Boolean, enSeleccion: Boolean, alTocar: () -> Unit, alMantener: () -> Unit) {
     Column(Modifier.padding(4.dp).clip(RoundedCornerShape(16.dp))
-        .background(if (marcado) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+        .background(if (marcado) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else LocalVidrio.current.relleno)
         .combinedClickable(onClick = alTocar, onLongClick = alMantener).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             IconoArchivo(f, Modifier.fillMaxWidth().aspectRatio(1f))

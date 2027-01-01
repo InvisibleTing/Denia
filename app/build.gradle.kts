@@ -88,6 +88,9 @@ dependencies {
 
     // Miniaturas e imágenes (GIF y WebP animados incluidos).
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // Visor: girar fotos y leer datos de la cámara / GPS (EXIF) e imprimir.
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("androidx.print:print:1.0.0")
     implementation("io.coil-kt:coil-gif:2.7.0")
 
     // Reproductor: Media3 lee MP4, MKV, AVI, WebM, TS, FLV… y FFmpeg (compilado por Jellyfin, se baja al compilar)

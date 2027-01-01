@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -103,6 +104,7 @@ object FondoDenia {
 
     fun elegir(f: Fondo) {
         elegido = f
+        borroso = null
         Prefs.fondo = f.id
         imagen = null          // libera la anterior
         fallo = false
@@ -130,6 +132,53 @@ object FondoDenia {
             img
         } catch (_: OutOfMemoryError) { fallo = true; null }
         catch (_: Exception) { fallo = true; null }
+    }
+
+    private var borroso by mutableStateOf<Pair<String, ImageBitmap>?>(null)
+    fun borrosoEnMemoria(ctx: Context, horizontal: Boolean): ImageBitmap? = borroso?.takeIf { it.first == clave(ctx, horizontal) }?.second
+
+    /** Versión desenfocada y pequeña del fondo, para detrás de toda la app (cristal). */
+    @Synchronized
+    fun cargarBorroso(ctx: Context): ImageBitmap? {
+        val h = ctx.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val k = clave(ctx, h)
+        borroso?.takeIf { it.first == k }?.let { return it.second }
+        val img = cargar(ctx) ?: return null
+        return try {
+            val src = img.asAndroidBitmap()
+            val w = 90
+            val alto = (src.height.toLong() * w / src.width).toInt().coerceAtLeast(1)
+            val peq = Bitmap.createScaledBitmap(src, w, alto, true).copy(Bitmap.Config.ARGB_8888, true)
+            desenfocar(peq, 4); desenfocar(peq, 4); desenfocar(peq, 3)
+            val r = peq.asImageBitmap()
+            borroso = k to r
+            r
+        } catch (_: Throwable) { null }
+    }
+
+    /** Desenfoque de caja (horizontal y vertical) sobre un bitmap pequeño. */
+    private fun desenfocar(b: Bitmap, radio: Int) {
+        val w = b.width; val h = b.height
+        val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h)
+        val tmp = IntArray(w * h)
+        fun pasada(src: IntArray, dst: IntArray, largo: Int, lineas: Int, paso: Int, salto: Int) {
+            for (l in 0 until lineas) {
+                var r = 0; var g = 0; var bl = 0; val base = l * salto
+                for (i in -radio..radio) { val c = src[base + i.coerceIn(0, largo - 1) * paso]; r += c shr 16 and 255; g += c shr 8 and 255; bl += c and 255 }
+                val n = radio * 2 + 1
+                for (i in 0 until largo) {
+                    dst[base + i * paso] = (0xFF shl 24) or ((r / n) shl 16) or ((g / n) shl 8) or (bl / n)
+                    val sale = src[base + (i - radio).coerceIn(0, largo - 1) * paso]
+                    val entra = src[base + (i + radio + 1).coerceIn(0, largo - 1) * paso]
+                    r += (entra shr 16 and 255) - (sale shr 16 and 255)
+                    g += (entra shr 8 and 255) - (sale shr 8 and 255)
+                    bl += (entra and 255) - (sale and 255)
+                }
+            }
+        }
+        pasada(px, tmp, w, h, 1, w)      // filas
+        pasada(tmp, px, h, w, w, 1)      // columnas
+        b.setPixels(px, 0, w, 0, 0, w, h)
     }
 
     /** Copia la imagen que eligió el usuario (reducida a un tamaño razonable) y la pone de fondo. */
@@ -323,4 +372,42 @@ private fun rememberInclinacion(): State<Offset> {
         onDispose { sm?.unregisterListener(oyente) }
     }
     return estado
+}
+
+
+/**
+ * Fondo de toda la app: el dibujo elegido, desenfocado y velado, con unas pocas chispas y estrellas lentas.
+ * Encima van los paneles de cristal.
+ */
+@Composable
+fun FondoApp(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val horizontal = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val version = FondoDenia.version
+    val img = FondoDenia.borrosoEnMemoria(ctx, horizontal)
+    LaunchedEffect(horizontal, version) { if (img == null) withContext(Dispatchers.IO) { FondoDenia.cargarBorroso(ctx) } }
+    val v = LocalVidrio.current
+    val animado = Prefs.fondoAnimado
+    var t by remember { mutableFloatStateOf(0f) }
+    if (animado) LaunchedEffect(Unit) {
+        val inicio = withFrameNanos { it }
+        while (true) withFrameNanos { t = (it - inicio) / 1_000_000_000f }
+    }
+    Canvas(modifier.clipToBounds()) {
+        if (img != null) {
+            val s = max(size.width / img.width, size.height / img.height) * 1.15f
+            val dw = img.width * s; val dh = img.height * s
+            drawImage(img, dstOffset = IntOffset(((size.width - dw) / 2).toInt(), ((size.height - dh) / 2).toInt()),
+                dstSize = IntSize(dw.toInt() + 1, dh.toInt() + 1), filterQuality = FilterQuality.High)
+        } else drawRect(Brush.verticalGradient(listOf(Color(0xFF3B2A6E), Color(0xFF14142A))))
+        drawRect(v.velo)
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.65f to Color.Transparent,
+            1f to (if (v.oscuro) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.25f))))
+        if (animado) {
+            val dp = density
+            val k = if (v.oscuro) 0.45f else 0.6f
+            estrellas(t * 0.6f, dp, 0.35f * k)
+            CHISPAS.take(10).forEach { chispa(it, t * 0.5f, dp, 0.35f * k) }
+        }
+    }
 }

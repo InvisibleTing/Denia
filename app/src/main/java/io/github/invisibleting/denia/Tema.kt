@@ -10,6 +10,9 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -42,27 +45,60 @@ val PALETAS = listOf(
 
 const val DINAMICO = "dinamico"
 
+/** Colores del «cristal»: paneles translúcidos sobre el fondo desenfocado. */
+class Vidrio(val oscuro: Boolean, val relleno: Color, val rellenoFuerte: Color, val borde: Brush, val velo: Color, val texto: Color, val textoSuave: Color)
+
+val LocalVidrio = staticCompositionLocalOf {
+    Vidrio(true, Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.14f),
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f))),
+        Color.Black.copy(alpha = 0.5f), Color(0xFFF4EEFF), Color(0xFFCBC3E0))
+}
+
 @Composable
 fun TemaApp(paleta: String, modo: Int, contenido: @Composable () -> Unit) {
     val oscuro = when (modo) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
     val ctx = LocalContext.current
     val p = PALETAS.firstOrNull { it.id == paleta } ?: PALETAS.first()
-    val esquema = when {
+    // Base: la paleta (o Material You), y encima las superficies de cristal.
+    val base = when {
         paleta == DINAMICO && Build.VERSION.SDK_INT >= 31 -> if (oscuro) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        oscuro -> darkColorScheme(
-            primary = Color(p.dp), primaryContainer = Color(p.dc), tertiary = Color(p.accD),
-            background = Color(p.bgD), surface = Color(p.bgD), surfaceContainer = Color(p.sfD), outline = Color(p.olD),
-        )
-        else -> lightColorScheme(
-            primary = Color(p.lp), primaryContainer = Color(p.lc), tertiary = Color(p.accL),
-            background = Color(p.bgL), surface = Color(p.bgL), outline = Color(p.olL),
-        )
+        oscuro -> darkColorScheme(primary = Color(p.dp), primaryContainer = Color(p.dc), tertiary = Color(p.accD))
+        else -> lightColorScheme(primary = Color(p.lp), primaryContainer = Color(p.lc), tertiary = Color(p.accL))
     }
+    val esquema = if (oscuro) base.copy(
+        onPrimary = Color(0xFF1E1030),
+        primaryContainer = base.primaryContainer.copy(alpha = 0.75f), onPrimaryContainer = Color.White,
+        secondaryContainer = base.primary.copy(alpha = 0.24f), onSecondaryContainer = Color.White,
+        background = Color.Transparent, surface = Color.Transparent,
+        onBackground = Color(0xFFF4EEFF), onSurface = Color(0xFFF4EEFF), onSurfaceVariant = Color(0xFFCBC3E0),
+        surfaceVariant = Color.White.copy(alpha = 0.10f),
+        surfaceContainerLowest = Color.White.copy(alpha = 0.04f),
+        surfaceContainerLow = Color(0xF51A1630), surfaceContainer = Color(0xF21E1A37),
+        surfaceContainerHigh = Color(0xF7231E3F), surfaceContainerHighest = Color.White.copy(alpha = 0.10f),
+        outline = Color.White.copy(alpha = 0.30f), outlineVariant = Color.White.copy(alpha = 0.12f),
+    ) else base.copy(
+        secondaryContainer = base.primary.copy(alpha = 0.16f),
+        background = Color.Transparent, surface = Color.Transparent,
+        onBackground = Color(0xFF1E1530), onSurface = Color(0xFF1E1530), onSurfaceVariant = Color(0xFF50476A),
+        surfaceVariant = Color.White.copy(alpha = 0.55f),
+        surfaceContainerLowest = Color.White.copy(alpha = 0.35f),
+        surfaceContainerLow = Color(0xFAFBF8FF), surfaceContainer = Color(0xF7FBF7FF),
+        surfaceContainerHigh = Color(0xFAFFFFFF), surfaceContainerHighest = Color.White.copy(alpha = 0.55f),
+        outline = Color.Black.copy(alpha = 0.22f), outlineVariant = Color.Black.copy(alpha = 0.10f),
+    )
+    val vidrio = if (oscuro) Vidrio(true, Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.14f),
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))),
+        Color(p.bgD).copy(alpha = 0.62f), Color(0xFFF4EEFF), Color(0xFFCBC3E0))
+    else Vidrio(false, Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.75f),
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color.White.copy(alpha = 0.35f))),
+        Color.White.copy(alpha = 0.55f), Color(0xFF1E1530), Color(0xFF50476A))
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
         val w = (view.context as Activity).window
         WindowCompat.getInsetsController(w, view).isAppearanceLightStatusBars = !oscuro
         WindowCompat.getInsetsController(w, view).isAppearanceLightNavigationBars = !oscuro
     }
-    MaterialTheme(colorScheme = esquema, content = contenido)
+    CompositionLocalProvider(LocalVidrio provides vidrio) {
+        MaterialTheme(colorScheme = esquema, content = contenido)
+    }
 }

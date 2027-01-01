@@ -1,6 +1,10 @@
 package io.github.invisibleting.denia
 
 import android.content.Context
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Folder
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -89,6 +93,12 @@ object Limpieza {
     var seleccion by mutableStateOf(setOf<Long>())
     var progreso by mutableStateOf<Progreso?>(null)
     var error by mutableStateOf<String?>(null)
+    /** Carpetas (álbumes) donde buscar; vacío = todas. */
+    var carpetas by mutableStateOf(setOf<Long>())
+    /** 0 = por grupos, 1 = por carpeta. */
+    var vista by mutableStateOf(0)
+    /** En la vista por grupos: solo los que tienen copias en esta carpeta. */
+    var soloCarpeta by mutableStateOf<Long?>(null)
 
     val buscando get() = progreso != null
 
@@ -100,7 +110,9 @@ object Limpieza {
         trabajo = scope.launch {
             try {
                 if (Galeria.medios.value.isEmpty()) Galeria.cargar(app)
-                val r = Repetidos.buscar(app, Galeria.medios.value, criterios, Prefs.parecido) { p -> progreso = p }
+                val fuente = Galeria.medios.value.let { l -> if (carpetas.isEmpty()) l else l.filter { it.carpetaId in carpetas } }
+                val r = Repetidos.buscar(app, fuente, criterios, Prefs.parecido) { p -> progreso = p }
+                soloCarpeta = null
                 grupos = r
                 seleccion = r.flatMap { it.sugeridos }.toSet()
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -144,22 +156,22 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
     androidx.compose.runtime.LaunchedEffect(vivos) { Limpieza.depurar(vivos) }
     var ver by remember { mutableStateOf<Criterio?>(null) }
     val grupos = Limpieza.grupos
-    val visibles = remember(grupos, ver) { grupos?.filter { ver == null || it.criterio == ver }.orEmpty() }
+    val solo = Limpieza.soloCarpeta
+    val visibles = remember(grupos, ver, solo) {
+        grupos?.filter { (ver == null || it.criterio == ver) && (solo == null || it.medios.any { m -> m.carpetaId == solo && m.id != it.conservar }) }.orEmpty()
+    }
+    var confirmarTodo by remember { mutableStateOf(false) }
+    val sugeridosTodos = remember(grupos) { grupos.orEmpty().flatMap { g -> g.medios.filter { it.id != g.conservar } } }
     val porId = remember(grupos) { grupos.orEmpty().flatMap { it.medios }.associateBy { it.id } }
     val elegidos = Limpieza.seleccion.mapNotNull { porId[it] }
     val total = elegidos.sumOf { it.tamano }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Column {
-                Text("Limpieza", fontWeight = FontWeight.Bold)
-                Text("${todos.size} archivos · ${tamanoLegible(todos.sumOf { it.tamano })}",
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } },
-            actions = { if (grupos != null && !Limpieza.buscando) IconButton(onClick = { Limpieza.buscar(ctx) }) { Icon(Icons.Filled.Refresh, "Buscar de nuevo") } },
-        )
+        EncabezadoVidrio("Limpieza", "${todos.size} archivos · ${tamanoLegible(todos.sumOf { it.tamano })}") {
+            if (grupos != null && !Limpieza.buscando) BotonVidrio(Icons.Filled.Refresh, "Buscar de nuevo") { Limpieza.buscar(ctx) }
+        }
         Box(Modifier.weight(1f)) {
-            LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = if (elegidos.isNotEmpty()) 180.dp else 96.dp),
+            LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = if (elegidos.isNotEmpty()) 220.dp else 120.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { TarjetaBusqueda(ctx) }
                 item {
@@ -191,11 +203,39 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
                 Limpieza.error?.let { e -> item { Text("Algo falló: $e", color = MaterialTheme.colorScheme.error) } }
                 if (grupos != null && !Limpieza.buscando) {
                     item { Resumen(grupos, ver) { ver = it } }
-                    if (visibles.isEmpty()) item {
+                    if (grupos.isNotEmpty()) item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FichaVidrio("Por grupos", Limpieza.vista == 0) { Limpieza.vista = 0 }
+                                FichaVidrio("Por carpeta", Limpieza.vista == 1) { Limpieza.vista = 1; Limpieza.soloCarpeta = null }
+                            }
+                            Button(onClick = { confirmarTodo = true }, enabled = Operaciones.actual == null, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Filled.DeleteSweep, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                                Text("Eliminar todas las copias sugeridas · ${sugeridosTodos.size} · ${tamanoLegible(sugeridosTodos.sumOf { it.tamano })}")
+                            }
+                            solo?.let { c ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Solo copias en «${todos.firstOrNull { it.carpetaId == c }?.carpeta ?: "carpeta"}»", Modifier.weight(1f),
+                                        style = MaterialTheme.typography.labelLarge)
+                                    TextButton(onClick = { Limpieza.soloCarpeta = null }) { Text("Ver todo") }
+                                }
+                            }
+                        }
+                    }
+                    if (Limpieza.vista == 1) {
+                        val porCarpeta = sugeridosTodos.groupBy { it.carpetaId }.entries.sortedByDescending { e -> e.value.sumOf { it.tamano } }
+                        items(porCarpeta.size, key = { "carpeta:" + porCarpeta[it].key }) { i ->
+                            val (id, lista) = porCarpeta[i]
+                            TarjetaCarpetaRepetidos(lista.first().carpeta.ifBlank { "Sin carpeta" }, lista,
+                                alLimpiar = { acciones.eliminar(lista) { ok -> if (ok) acciones.aviso("Listo: ${tamanoLegible(lista.sumOf { it.tamano })} liberados") } },
+                                alRevisar = { Limpieza.soloCarpeta = id; Limpieza.vista = 0 })
+                        }
+                    }
+                    if (Limpieza.vista == 0 && visibles.isEmpty()) item {
                         Text(if (grupos.isEmpty()) "¡Todo limpio! No hay repetidos." else "Nada en este filtro.",
                             Modifier.fillMaxWidth().padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    items(visibles, key = { g -> g.criterio.name + g.conservar }) { g ->
+                    if (Limpieza.vista == 0) items(visibles, key = { g -> g.criterio.name + g.conservar }) { g ->
                         TarjetaGrupo(g, Limpieza.seleccion,
                             alTocar = { m -> Limpieza.seleccion = if (m.id in Limpieza.seleccion) Limpieza.seleccion - m.id else Limpieza.seleccion + m.id },
                             alVer = { i -> abrirVisor(g.medios, i) },
@@ -206,7 +246,7 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
             }
             // Barra de acción
             androidx.compose.animation.AnimatedVisibility(visible = elegidos.isNotEmpty() && !Limpieza.buscando, modifier = Modifier.align(Alignment.BottomCenter)) {
-                Surface(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), shape = RoundedCornerShape(24.dp),
+                Surface(Modifier.navigationBarsPadding().fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 90.dp), shape = RoundedCornerShape(24.dp),
                     tonalElevation = 6.dp, shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -221,6 +261,37 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
                     }
                 }
             }
+        }
+    }
+    if (confirmarTodo) AlertDialog(onDismissRequest = { confirmarTodo = false },
+        title = { Text("¿Eliminar todas las copias sugeridas?") },
+        text = { Text("${sugeridosTodos.size} archivos (${tamanoLegible(sugeridosTodos.sumOf { it.tamano })}). De cada grupo se conserva el mejor." +
+            if (Prefs.usarPapelera && Build.VERSION.SDK_INT >= 30) " Irán a la papelera." else " Se borran para siempre.") },
+        confirmButton = { TextButton(onClick = { confirmarTodo = false
+            acciones.eliminar(sugeridosTodos) { ok -> if (ok) acciones.aviso("Listo: ${tamanoLegible(sugeridosTodos.sumOf { it.tamano })} liberados") } }) { Text("Eliminar") } },
+        dismissButton = { TextButton(onClick = { confirmarTodo = false }) { Text("Cancelar") } })
+}
+
+/** Tarjeta de la vista «por carpeta»: cuántas copias hay en esa carpeta y un botón para limpiarla entera. */
+@Composable
+private fun TarjetaCarpetaRepetidos(nombre: String, lista: List<Medio>, alLimpiar: () -> Unit, alRevisar: () -> Unit) {
+    Column(Modifier.fillMaxWidth().vidrio().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Folder, null, tint = TipoArchivo.Carpeta.color)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(nombre, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${lista.size} copias · ${tamanoLegible(lista.sumOf { it.tamano })}", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        LazyRow(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(lista.take(12), key = { it.id }) { m ->
+                AsyncImage(Miniatura(m), null, Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = alRevisar, modifier = Modifier.weight(1f)) { Text("Revisar") }
+            Button(onClick = alLimpiar, enabled = Operaciones.actual == null, modifier = Modifier.weight(1f)) { Text("Limpiar carpeta") }
         }
     }
 }
@@ -256,6 +327,14 @@ private fun TarjetaBusqueda(ctx: Context) {
                     }
                 }
             }
+            Text("Dónde buscar", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+            var elegirCarpetas by remember { mutableStateOf(false) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FichaVidrio("Todas las carpetas", Limpieza.carpetas.isEmpty()) { if (!Limpieza.buscando) Limpieza.carpetas = emptySet() }
+                FichaVidrio(if (Limpieza.carpetas.isEmpty()) "Elegir carpetas" else "${Limpieza.carpetas.size} carpetas", Limpieza.carpetas.isNotEmpty(),
+                    Icons.Filled.Folder) { if (!Limpieza.buscando) elegirCarpetas = true }
+            }
+            if (elegirCarpetas) DialogoCarpetas { elegirCarpetas = false }
             Spacer(Modifier.height(14.dp))
             val p = Limpieza.progreso
             if (p != null) {
@@ -297,7 +376,7 @@ private fun TarjetaGrupo(
     alConservarTodo: () -> Unit, alSugerir: () -> Unit,
 ) {
     val marcados = g.medios.count { it.id in seleccion }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Column(Modifier.vidrio()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(g.criterio.icono(), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
@@ -344,4 +423,32 @@ private fun TarjetaGrupo(
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 14.dp, top = 8.dp))
         }
     }
+}
+
+
+/** Elegir en qué álbumes buscar repetidos (WhatsApp, Descargas…). */
+@Composable
+private fun DialogoCarpetas(alCerrar: () -> Unit) {
+    val todos by Galeria.medios.collectAsState()
+    val albumes = remember(todos) { Galeria.albumes(todos, 2) }
+    var elegidas by remember { mutableStateOf(Limpieza.carpetas) }
+    AlertDialog(onDismissRequest = alCerrar, title = { Text("Buscar en…") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(albumes, key = { it.id }) { a ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                        elegidas = if (a.id in elegidas) elegidas - a.id else elegidas + a.id
+                    }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(a.id in elegidas, null)
+                        AsyncImage(Miniatura(a.portada), null, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                        Column(Modifier.padding(start = 10.dp)) {
+                            Text(a.nombre, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${a.cantidad} · ${tamanoLegible(a.tamano)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { Limpieza.carpetas = elegidas; alCerrar() }) { Text(if (elegidas.isEmpty()) "Todas" else "Usar ${elegidas.size}") } },
+        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } })
 }

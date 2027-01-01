@@ -84,7 +84,9 @@ object Galeria {
     suspend fun cargar(ctx: Context) = candado.withLock {
         _cargando.value = true
         try {
+            val excluidas = Prefs.excluidas.map { it.substringBefore('\t') }.toSet()
             _medios.value = withContext(Dispatchers.IO) { consultar(ctx.applicationContext, papelera = false) }
+                .filter { it.carpetaId.toString() !in excluidas }
         } catch (_: SecurityException) {
             _medios.value = emptyList()
         } finally {
@@ -100,15 +102,40 @@ object Galeria {
     fun albumes(lista: List<Medio>, orden: Int): List<Album> {
         val a = lista.groupBy { it.carpetaId }.map { (id, m) ->
             val ordenados = m.sortedByDescending { it.fecha }
-            Album(id, m.first().carpeta.ifBlank { "Sin carpeta" }, m.first().rutaRelativa, ordenados.first(),
+            val elegida = Prefs.portada(id).let { p -> m.firstOrNull { it.id == p } }
+            Album(id, m.first().carpeta.ifBlank { "Sin carpeta" }, m.first().rutaRelativa, elegida ?: ordenados.first(),
                 m.size, m.count { it.esVideo }, m.sumOf { it.tamano })
         }
-        return when (orden) {
+        val ordenados = when (orden) {
             1 -> a.sortedBy { it.nombre.lowercase() }
             2 -> a.sortedByDescending { it.cantidad }
             3 -> a.sortedByDescending { it.tamano }
             else -> a.sortedByDescending { it.portada.fecha }
         }
+        val anc = Prefs.ancladas
+        return ordenados.sortedByDescending { it.id.toString() in anc }   // ancladas primero (orden estable)
+    }
+
+    /** Carpeta real de un álbum (de la ruta de uno de sus archivos). */
+    fun carpetaDe(album: Album): java.io.File? = album.portada.rutaCompleta.takeIf { it.isNotBlank() }?.let { java.io.File(it).parentFile }
+
+    /** Esconde la carpeta para todas las apps de galería creando .nomedia (y la recuerda para poder mostrarla). */
+    fun ocultarCarpeta(ctx: Context, dir: java.io.File): Boolean = try {
+        val ok = java.io.File(dir, ".nomedia").let { it.exists() || it.createNewFile() }
+        if (ok) { Prefs.ocultas = Prefs.ocultas + dir.path; reescanear(ctx, dir) }
+        ok
+    } catch (_: Exception) { false }
+
+    fun mostrarCarpeta(ctx: Context, ruta: String) {
+        val dir = java.io.File(ruta)
+        java.io.File(dir, ".nomedia").delete()
+        Prefs.ocultas = Prefs.ocultas - ruta
+        reescanear(ctx, dir)
+    }
+
+    private fun reescanear(ctx: Context, dir: java.io.File) {
+        val rutas = dir.listFiles()?.filter { it.isFile }?.map { it.path }.orEmpty() + java.io.File(dir, ".nomedia").path
+        android.media.MediaScannerConnection.scanFile(ctx.applicationContext, rutas.toTypedArray(), null, null)
     }
 
     private fun consultar(ctx: Context, papelera: Boolean): List<Medio> {

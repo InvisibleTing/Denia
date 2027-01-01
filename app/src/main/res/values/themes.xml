@@ -12,5 +12,5 @@
     </style>
     <color name="fondo_arranque">#FF14142A</color>
     <!-- Color detrás del ícono (tono de piel y cabello de la imagen). -->
-    <color name="icono_fondo">#FFE9B4C4</color>
+    <color name="icono_fondo">#FF14142A</color>
 </resources>

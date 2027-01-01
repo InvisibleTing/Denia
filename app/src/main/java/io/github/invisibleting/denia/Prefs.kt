@@ -16,7 +16,7 @@ object Prefs {
         set(v) = sp.edit().putString("paleta", v).apply()
     /** 0 = según el sistema, 1 = claro, 2 = oscuro. */
     var modo: Int
-        get() = sp.getInt("modo", 0)
+        get() = sp.getInt("modo", 2)   // Denia: cristal oscuro por defecto
         set(v) = sp.edit().putInt("modo", v).apply()
     /** Última versión cuyas novedades ya vio el usuario. */
     var vistas: String
@@ -76,6 +76,59 @@ object Prefs {
     var vistaCuadricula: Boolean
         get() = sp.getBoolean("vista_cuadricula", false)
         set(v) = sp.edit().putBoolean("vista_cuadricula", v).apply()
+
+    // ── Visor ──
+    var videoAuto: Boolean
+        get() = sp.getBoolean("video_auto", true)
+        set(v) = sp.edit().putBoolean("video_auto", v).apply()
+    var videoBucle: Boolean
+        get() = sp.getBoolean("video_bucle", false)
+        set(v) = sp.edit().putBoolean("video_bucle", v).apply()
+    var gestosVideo: Boolean
+        get() = sp.getBoolean("gestos_video", true)
+        set(v) = sp.edit().putBoolean("gestos_video", v).apply()
+    var zoomProfundo: Boolean
+        get() = sp.getBoolean("zoom_profundo", false)
+        set(v) = sp.edit().putBoolean("zoom_profundo", v).apply()
+    var deslizarCerrar: Boolean
+        get() = sp.getBoolean("deslizar_cerrar", true)
+        set(v) = sp.edit().putBoolean("deslizar_cerrar", v).apply()
+    var brilloMaximo: Boolean
+        get() = sp.getBoolean("brillo_maximo", false)
+        set(v) = sp.edit().putBoolean("brillo_maximo", v).apply()
+    var confirmarEliminar: Boolean
+        get() = sp.getBoolean("confirmar_eliminar", true)
+        set(v) = sp.edit().putBoolean("confirmar_eliminar", v).apply()
+    var segundosPresentacion: Int
+        get() = sp.getInt("seg_presentacion", 3)
+        set(v) = sp.edit().putInt("seg_presentacion", v).apply()
+
+    // ── Álbumes ──
+    private fun conjunto(k: String): Set<String> = sp.getStringSet(k, emptySet())?.toSet() ?: emptySet()
+    private fun guardar(k: String, v: Set<String>) = sp.edit().putStringSet(k, v).apply()
+    var ancladas: Set<String>
+        get() = conjunto("ancladas")
+        set(v) = guardar("ancladas", v)
+    var excluidas: Set<String>
+        get() = conjunto("excluidas")
+        set(v) = guardar("excluidas", v)
+    var bloqueadas: Set<String>
+        get() = conjunto("bloqueadas")
+        set(v) = guardar("bloqueadas", v)
+    /** Carpetas escondidas con .nomedia (se guardan sus rutas para poder mostrarlas de nuevo). */
+    var ocultas: Set<String>
+        get() = conjunto("ocultas")
+        set(v) = guardar("ocultas", v)
+    fun portada(album: Long): Long = sp.getLong("portada_$album", -1L)
+    fun guardarPortada(album: Long, medio: Long) { sp.edit().putLong("portada_$album", medio).apply() }
+
+    // ── Seguridad ──
+    var pinHash: String
+        get() = sp.getString("pin_hash", "") ?: ""
+        set(v) = sp.edit().putString("pin_hash", v).apply()
+    var pinApp: Boolean
+        get() = sp.getBoolean("pin_app", false)
+        set(v) = sp.edit().putBoolean("pin_app", v).apply()
 
     internal fun int(k: String) = sp.getInt(k, 0)
     internal fun putInt(k: String, v: Int) = sp.edit().putInt(k, v).commit()   // commit: debe quedar guardado aunque la app se cierre ya

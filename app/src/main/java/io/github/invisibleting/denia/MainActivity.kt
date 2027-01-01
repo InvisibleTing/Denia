@@ -96,23 +96,23 @@ class MainActivity : ComponentActivity() {
             var paleta by remember { mutableStateOf(Prefs.paleta) }
             var modo by remember { mutableIntStateOf(Prefs.modo) }
             var entrada by rememberSaveable { mutableStateOf(conEntrada) }
+            var bloqueada by remember { mutableStateOf(Prefs.pinApp && Seguridad.hayPin() && !Seguridad.desbloqueadaSesion) }
             TemaApp(paleta, modo) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.fillMaxSize()) {
-                        val ext = externa
-                        when {
-                            ext != null -> androidx.compose.runtime.key(ext.uri) { Visor(listOf(ext), 0) { externa = null; if (acceso == Acceso.Ninguno) finish() } }
-                            acceso == Acceso.Ninguno -> PantallaPermiso { acceso = it }
-                            else -> Principal(acceso, paleta, { paleta = it; Prefs.paleta = it }, modo, { modo = it; Prefs.modo = it })
-                        }
-                        if (entrada) Entrada(
-                            fondo = androidx.compose.ui.graphics.Color((PALETAS.firstOrNull { it.id == paleta } ?: PALETAS.first()).bgD),  // la entrada siempre va en oscuro
-                            acento = MaterialTheme.colorScheme.tertiary,
-                            imagen = FondoDenia.enMemoria(LocalContext.current, LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE),
-                            primario = androidx.compose.ui.graphics.Color((PALETAS.firstOrNull { it.id == paleta } ?: PALETAS.first()).dp),
-                            nombre = getString(R.string.app_name).uppercase(),
-                        ) { entrada = false }
+                Box(Modifier.fillMaxSize()) {
+                    val ext = externa
+                    when {
+                        ext != null -> androidx.compose.runtime.key(ext.uri) { Visor(listOf(ext), 0) { externa = null; if (acceso == Acceso.Ninguno) finish() } }
+                        bloqueada -> PantallaBloqueo { bloqueada = false }
+                        acceso == Acceso.Ninguno -> PantallaPermiso { acceso = it }
+                        else -> Principal(acceso, paleta, { paleta = it; Prefs.paleta = it }, modo, { modo = it; Prefs.modo = it })
                     }
+                    if (entrada) Entrada(
+                        fondo = androidx.compose.ui.graphics.Color((PALETAS.firstOrNull { it.id == paleta } ?: PALETAS.first()).bgD),  // la entrada siempre va en oscuro
+                        acento = MaterialTheme.colorScheme.tertiary,
+                        imagen = FondoDenia.enMemoria(LocalContext.current, LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE),
+                        primario = androidx.compose.ui.graphics.Color((PALETAS.firstOrNull { it.id == paleta } ?: PALETAS.first()).dp),
+                        nombre = getString(R.string.app_name).uppercase(),
+                    ) { entrada = false }
                 }
             }
         }
@@ -156,24 +156,27 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
     }
     val abrirVisor: (List<Medio>, Int) -> Unit = { l, i -> capas += Capa.Ver(l, i) }
 
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = {
-        NavigationBar {
-            Seccion.entries.forEach { s ->
-                NavigationBarItem(selected = s == seccion, onClick = { seccion = s },
-                    icon = { Icon(s.icono, null) }, label = { Text(s.titulo) })
-            }
-        }
-    }) { pad ->
+    Box(Modifier.fillMaxSize()) {
+        FondoApp(Modifier.fillMaxSize())
         // Fotos con portada dibuja detrás de la barra de estado; las demás secciones empiezan debajo.
         val bajoLaBarra = seccion == Seccion.Fotos && Prefs.portada
-        Box(Modifier.padding(pad).fillMaxSize().then(if (bajoLaBarra) Modifier else Modifier.statusBarsPadding())) {
-            when (seccion) {
-                Seccion.Fotos -> PantallaFotos(abrirVisor)
-                Seccion.Albumes -> PantallaAlbumes { capas += Capa.VerAlbum(it) }
-                Seccion.Archivos -> PantallaArchivos(abrirVisor, { capas += Capa.Editor(it) }, { capas += Capa.Apps }, { capas += Capa.Analizador })
-                Seccion.Limpieza -> PantallaLimpieza(abrirVisor, { capas += Capa.Papelera }) { capas += Capa.Analizador }
-                Seccion.Ajustes -> PantallaAjustes(acceso, paleta, alPaleta, modo, alModo)
+        Box(Modifier.fillMaxSize().then(if (bajoLaBarra) Modifier else Modifier.statusBarsPadding())) {
+            androidx.compose.animation.Crossfade(seccion, label = "seccion") { s ->
+                Box(Modifier.fillMaxSize()) {
+                    when (s) {
+                        Seccion.Fotos -> PantallaFotos(abrirVisor)
+                        Seccion.Albumes -> PantallaAlbumes(abrirVisor) { capas += Capa.VerAlbum(it) }
+                        Seccion.Archivos -> PantallaArchivos(abrirVisor, { capas += Capa.Editor(it) }, { capas += Capa.Apps }, { capas += Capa.Analizador })
+                        Seccion.Limpieza -> PantallaLimpieza(abrirVisor, { capas += Capa.Papelera }) { capas += Capa.Analizador }
+                        Seccion.Ajustes -> PantallaAjustes(acceso, paleta, alPaleta, modo, alModo)
+                    }
+                }
             }
+        }
+        androidx.compose.animation.AnimatedVisibility(!Interfaz.seleccionando, modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut()) {
+            BarraFlotante(Seccion.entries, seccion) { seccion = it }
         }
     }
     // Capas encima (álbum, papelera, visor). «Atrás» cierra la de arriba.
@@ -181,23 +184,15 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
         val cerrar: () -> Unit = { if (capas.size > i) capas.removeAt(capas.lastIndex) }
         when (c) {
             is Capa.Ver -> Visor(c.lista, c.inicio, cerrar)
-            is Capa.VerAlbum -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.statusBarsPadding()) {
-                    BackHandler(enabled = i == capas.lastIndex) { cerrar() }
-                    PantallaAlbum(c.album, cerrar, abrirVisor)
-                }
+            is Capa.VerAlbum -> CapaVidrio {
+                BackHandler(enabled = i == capas.lastIndex) { cerrar() }
+                PantallaAlbum(c.album, cerrar, abrirVisor)
             }
-            is Capa.Papelera -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.statusBarsPadding()) { PantallaPapelera(cerrar) }
-            }
-            is Capa.Editor -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.statusBarsPadding()) { EditorTexto(c.archivo, cerrar) }
-            }
-            is Capa.Apps -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.statusBarsPadding().navigationBarsPadding()) { PantallaApps(cerrar) }
-            }
-            is Capa.Analizador -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
+            is Capa.Papelera -> CapaVidrio { PantallaPapelera(cerrar) }
+            is Capa.Editor -> CapaVidrio { EditorTexto(c.archivo, cerrar) }
+            is Capa.Apps -> CapaVidrio { Box(Modifier.navigationBarsPadding()) { PantallaApps(cerrar) } }
+            is Capa.Analizador -> CapaVidrio {
+                Box(Modifier.navigationBarsPadding()) {
                     PantallaAnalizador(cerrar) { dir ->
                         capas.clear(); seccion = Seccion.Archivos
                         Explorador.nueva(dir)
@@ -211,62 +206,139 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
 }
 
 @Composable
+private fun GrupoAjustes(titulo: String, contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Text(titulo, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 8.dp))
+    TarjetaVidrio(Modifier.fillMaxWidth(), contenido = contenido)
+}
+
+@Composable
+private fun Interruptor(titulo: String, detalle: String? = null, valor: Boolean, alCambiar: (Boolean) -> Unit) {
+    ListItem(headlineContent = { Text(titulo) }, supportingContent = detalle?.let { { Text(it) } },
+        trailingContent = { Switch(valor, alCambiar) }, modifier = Modifier.clickable { alCambiar(!valor) },
+        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent))
+}
+
+@Composable
+private fun Opcion(titulo: String, detalle: String? = null, alTocar: (() -> Unit)? = null) {
+    ListItem(headlineContent = { Text(titulo) }, supportingContent = detalle?.let { { Text(it) } },
+        modifier = if (alTocar != null) Modifier.clickable(onClick = alTocar) else Modifier,
+        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent))
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
 private fun PantallaAjustes(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit, modo: Int, alModo: (Int) -> Unit) {
     val ctx = LocalContext.current
     var entrada by remember { mutableStateOf(Prefs.entrada) }
     var portada by remember { mutableStateOf(Prefs.portada) }
     var fondoAnimado by remember { mutableStateOf(Prefs.fondoAnimado) }
     var papelera by remember { mutableStateOf(Prefs.usarPapelera) }
+    var confirmar by remember { mutableStateOf(Prefs.confirmarEliminar) }
     var recordar by remember { mutableStateOf(Prefs.recordarPosicion) }
+    var auto by remember { mutableStateOf(Prefs.videoAuto) }
+    var bucle by remember { mutableStateOf(Prefs.videoBucle) }
+    var gestos by remember { mutableStateOf(Prefs.gestosVideo) }
+    var zoom by remember { mutableStateOf(Prefs.zoomProfundo) }
+    var deslizar by remember { mutableStateOf(Prefs.deslizarCerrar) }
+    var brillo by remember { mutableStateOf(Prefs.brilloMaximo) }
+    var pinApp by remember { mutableStateOf(Prefs.pinApp) }
+    var pedirPin by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var verExcluidas by remember { mutableStateOf(false) }
+    var verOcultas by remember { mutableStateOf(false) }
+    var excluidas by remember { mutableStateOf(Prefs.excluidas) }
+    var ocultas by remember { mutableStateOf(Prefs.ocultas) }
+    val scope = rememberCoroutineScope()
     val ffmpeg = remember { Reproductor.ffmpegDisponible() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("Ajustes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-        Text("Apariencia", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        Text("Paleta", Modifier.padding(top = 12.dp))
-        Column { (PALETAS.map { it.id to it.nombre } + (DINAMICO to "Dinámico")).chunked(3).forEach { fila ->
-            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                fila.forEach { (id, n) -> FilterChip(selected = id == paleta, onClick = { alPaleta(id) }, label = { Text(n) }) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
+        EncabezadoVidrio("Ajustes", "Denia ${Updater.currentName(ctx)}", Modifier.padding(start = 0.dp))
+
+        GrupoAjustes("Apariencia") {
+            Text("Paleta", Modifier.padding(start = 16.dp, top = 14.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge)
+            androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (PALETAS.map { it.id to it.nombre } + (DINAMICO to "Dinámico")).forEach { (id, n) -> FichaVidrio(n, id == paleta) { alPaleta(id) } }
             }
-        } }
-        Text("Modo", Modifier.padding(top = 12.dp))
-        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Sistema", "Claro", "Oscuro").forEachIndexed { i, n -> FilterChip(selected = i == modo, onClick = { alModo(i) }, label = { Text(n) }) }
+            Text("Modo", Modifier.padding(start = 16.dp, top = 14.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge)
+            androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Sistema", "Cristal claro", "Cristal oscuro").forEachIndexed { i, n -> FichaVidrio(n, i == modo) { alModo(i) } }
+            }
+            Text("Fondo", Modifier.padding(start = 16.dp, top = 14.dp), style = MaterialTheme.typography.labelLarge)
+            Box(Modifier.padding(horizontal = 12.dp)) { SelectorFondo() }
+            Interruptor("Fondo animado", if (FondoDenia.fallo) "No se pudo cargar el fondo en este teléfono" else "Chispas, estrellas, brillos y movimiento al inclinar", fondoAnimado) { fondoAnimado = it; Prefs.fondoAnimado = it }
+            Interruptor("Portada en Fotos", "El fondo arriba de la línea de tiempo", portada) { portada = it; Prefs.portada = it }
+            Interruptor("Animación de entrada", null, entrada) { entrada = it; Prefs.entrada = it }
         }
-        ListItem(headlineContent = { Text("Animación de entrada") },
-            trailingContent = { Switch(entrada, { entrada = it; Prefs.entrada = it }) })
-        ListItem(headlineContent = { Text("Portada en Fotos") },
-            supportingContent = { Text("El fondo arriba de la línea de tiempo") },
-            trailingContent = { Switch(portada, { portada = it; Prefs.portada = it }) })
-        Text("Fondo", Modifier.padding(top = 12.dp))
-        SelectorFondo()
-        ListItem(headlineContent = { Text("Fondo animado") },
-            supportingContent = { Text(if (FondoDenia.fallo) "No se pudo cargar el fondo en este teléfono; se usa un degradado"
-                else "Partículas de luz, estrellas, brillos y movimiento al inclinar el teléfono") },
-            trailingContent = { Switch(fondoAnimado, { fondoAnimado = it; Prefs.fondoAnimado = it }) })
 
-        Text("Galería", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        if (android.os.Build.VERSION.SDK_INT >= 30) ListItem(
-            headlineContent = { Text("Enviar a la papelera al eliminar") },
-            supportingContent = { Text(if (papelera) "Se puede recuperar durante 30 días" else "Se borra para siempre") },
-            trailingContent = { Switch(papelera, { papelera = it; Prefs.usarPapelera = it }) })
-        if (acceso == Acceso.Parcial) ListItem(
-            headlineContent = { Text("Acceso limitado a tus fotos") },
-            supportingContent = { Text("Denia solo ve las fotos que elegiste. Toca para darle acceso a todas.") },
-            modifier = Modifier.clickable { Permisos.abrirAjustesDeLaApp(ctx) })
+        GrupoAjustes("Galería") {
+            if (android.os.Build.VERSION.SDK_INT >= 30) Interruptor("Enviar a la papelera al eliminar",
+                if (papelera) "Se puede recuperar durante 30 días" else "Se borra para siempre", papelera) { papelera = it; Prefs.usarPapelera = it }
+            Interruptor("Preguntar antes de eliminar", null, confirmar) { confirmar = it; Prefs.confirmarEliminar = it }
+            Opcion("Carpetas excluidas", if (excluidas.isEmpty()) "Ninguna" else "${excluidas.size} no se muestran en Denia") { verExcluidas = true }
+            Opcion("Carpetas ocultas", if (ocultas.isEmpty()) "Ninguna" else "${ocultas.size} escondidas para todas las galerías") { verOcultas = true }
+            if (acceso == Acceso.Parcial) Opcion("Acceso limitado a tus fotos", "Denia solo ve las fotos que elegiste. Toca para darle acceso a todas.") { Permisos.abrirAjustesDeLaApp(ctx) }
+        }
 
-        Text("Reproductor", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        ListItem(headlineContent = { Text("Seguir donde me quedé") },
-            supportingContent = { Text("Cada video retoma desde el punto en que lo dejaste") },
-            trailingContent = { Switch(recordar, { recordar = it; Prefs.recordarPosicion = it }) })
-        ListItem(headlineContent = { Text("Formatos") },
-            supportingContent = { Text("MP4, MKV, AVI, WebM, MOV, 3GP, TS y FLV. Audio extra (AC3, E-AC3, DTS, TrueHD): " +
-                if (ffmpeg) "activo" else "no disponible en este teléfono") })
+        GrupoAjustes("Visor") {
+            Interruptor("Reproducir videos automáticamente", null, auto) { auto = it; Prefs.videoAuto = it }
+            Interruptor("Repetir videos en bucle", null, bucle) { bucle = it; Prefs.videoBucle = it }
+            Interruptor("Brillo y volumen con gestos", "Desliza arriba o abajo en los lados del video", gestos) { gestos = it; Prefs.gestosVideo = it }
+            Interruptor("Zoom profundo", "Acercar hasta 10 veces", zoom) { zoom = it; Prefs.zoomProfundo = it }
+            Interruptor("Deslizar hacia abajo para cerrar", null, deslizar) { deslizar = it; Prefs.deslizarCerrar = it }
+            Interruptor("Brillo al máximo en el visor", null, brillo) { brillo = it; Prefs.brilloMaximo = it }
+            Interruptor("Seguir donde me quedé", "Cada video retoma desde donde lo dejaste", recordar) { recordar = it; Prefs.recordarPosicion = it }
+            Opcion("Formatos de video", "MP4, MKV, AVI, WebM, MOV, 3GP, TS y FLV · audio AC3/DTS/TrueHD " + if (ffmpeg) "activo" else "no disponible")
+        }
 
-        Text("Acerca de", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        ListItem(headlineContent = { Text("Versión") }, supportingContent = { Text(Updater.currentName(ctx)) })
-        ListItem(headlineContent = { Text("Código abierto") }, supportingContent = { Text("github.com/${Updater.REPO} · GPL-3.0") })
-        Spacer(Modifier.height(96.dp))
+        GrupoAjustes("Seguridad") {
+            Interruptor("Proteger Denia con PIN", if (Seguridad.hayPin()) "Se pide al abrir la app" else "Crea un PIN de 4 a 8 números", pinApp) { nuevo ->
+                if (nuevo) pedirPin = { pinApp = true; Prefs.pinApp = true; Seguridad.desbloqueadaSesion = true }
+                else pedirPin = { pinApp = false; Prefs.pinApp = false }
+            }
+            if (Seguridad.hayPin()) {
+                Opcion("Cambiar PIN") { pedirPin = { Prefs.pinHash = ""; pedirPin = { } } }
+                Opcion("Quitar PIN", "También desbloquea las carpetas bloqueadas") { pedirPin = { Seguridad.quitar(); pinApp = false } }
+            }
+        }
+
+        GrupoAjustes("Acerca de") {
+            Opcion("Versión", Updater.currentName(ctx))
+            Opcion("Código abierto", "github.com/${Updater.REPO} · GPL-3.0")
+        }
+        Spacer(Modifier.height(120.dp))
     }
+
+    pedirPin?.let { accion ->
+        DialogoPin("Escribe tu PIN", alCancelar = { pedirPin = null }) {
+            pedirPin = null
+            accion()
+        }
+    }
+    if (verExcluidas) AlertDialog(onDismissRequest = { verExcluidas = false }, title = { Text("Carpetas excluidas") },
+        text = {
+            Column {
+                if (excluidas.isEmpty()) Text("No hay carpetas excluidas. Mantén presionado un álbum para excluirlo.")
+                excluidas.forEach { e ->
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(e.substringAfter('\t'), Modifier.weight(1f))
+                        TextButton(onClick = { excluidas = excluidas - e; Prefs.excluidas = excluidas; scope.launch { Galeria.cargar(ctx) } }) { Text("Mostrar") }
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { verExcluidas = false }) { Text("Listo") } })
+    if (verOcultas) AlertDialog(onDismissRequest = { verOcultas = false }, title = { Text("Carpetas ocultas") },
+        text = {
+            Column {
+                if (ocultas.isEmpty()) Text("No hay carpetas ocultas. Mantén presionado un álbum para ocultarlo.")
+                ocultas.forEach { r ->
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(java.io.File(r).name, Modifier.weight(1f))
+                        TextButton(onClick = { Galeria.mostrarCarpeta(ctx, r); ocultas = Prefs.ocultas }) { Text("Mostrar") }
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { verOcultas = false }) { Text("Listo") } })
 }
 
 /** Al abrir: si hay una versión nueva en GitHub, la ofrece con sus novedades y la descarga aunque salgas de la app. */
