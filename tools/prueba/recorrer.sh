@@ -24,9 +24,11 @@ sleep 5
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 back; start 10; shot 02-fotos
 adb shell input tap 90 1130; sleep 5; shot 02b-visor; back
-adb shell input swipe 360 840 360 1400 400; sleep 4; shot 02c-fondo
-adb shell input swipe 360 1290 360 1000 300; sleep 3; adb shell input swipe 360 1250 360 300 400; sleep 4; shot 02d-arriba
-adb shell input swipe 200 1100 200 1350 400; sleep 4; shot 02g-lista
+arrastrar(){ adb shell input motionevent DOWN $1 $2; y=$2; paso=$(( ($3 - $2) / 8 )); for i in 1 2 3 4 5 6 7 8; do y=$((y + paso)); adb shell input motionevent MOVE $1 $y; done; adb shell input motionevent UP $1 $3; sleep 4; }
+arrastrar 360 840 1400; shot 02c-fondo
+t "Ver el fondo" 0 4; shot 02c2-boton
+arrastrar 200 1150 250; shot 02d-arriba
+arrastrar 200 700 1300; shot 02g-lista
 t "Remi" -1 4; shot 02e-panel
 t "Buscar" 0 4; adb shell input text captura; sleep 4; shot 02f-buscar; back; back
 t "Álbumes"; shot 03-albumes
