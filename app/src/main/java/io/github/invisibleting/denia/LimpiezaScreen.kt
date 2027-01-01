@@ -205,7 +205,7 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
                 }
             }
             // Barra de acción
-            AnimatedVisibility(elegidos.isNotEmpty() && !Limpieza.buscando, modifier = Modifier.align(Alignment.BottomCenter)) {
+            androidx.compose.animation.AnimatedVisibility(visible = elegidos.isNotEmpty() && !Limpieza.buscando, modifier = Modifier.align(Alignment.BottomCenter)) {
                 Surface(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), shape = RoundedCornerShape(24.dp),
                     tonalElevation = 6.dp, shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
