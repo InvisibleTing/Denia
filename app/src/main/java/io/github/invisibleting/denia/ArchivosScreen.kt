@@ -256,7 +256,7 @@ private fun InicioArchivos(p: Pestana, abrirApps: () -> Unit, abrirAnalizador: (
             AccesoRapido("Respaldos", Icons.Rounded.Folder, File(raiz, "Remi/Respaldos")),
         ).filter { it.ruta.exists() }
     }
-    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 190.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { EncabezadoVidrio("Archivos", "Tus carpetas, comprimidos y apps", Modifier.padding(start = 0.dp)) }
         items(almacenes, key = { it.raiz.path }) { a ->
             val primario = MaterialTheme.colorScheme.primary

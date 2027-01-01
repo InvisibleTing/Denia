@@ -103,6 +103,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 
 enum class Filtro(val titulo: String) { Todo("Todo"), Fotos("Fotos"), Videos("Videos"), Favoritos("Favoritos") }
 
@@ -149,7 +155,7 @@ fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Un
         val altoTotal = constraints.maxHeight.toFloat()
         val anchoTotal = constraints.maxWidth
         val arriba = WindowInsets.statusBars.getTop(dens).toFloat()
-        val medio = altoTotal * 0.47f
+        val medio = altoTotal * 0.42f
         val abajo = altoTotal - WindowInsets.navigationBars.getBottom(dens) - with(dens) { 196.dp.toPx() }   // asoma el título sobre la barra
         val anclas = remember(altoTotal) { listOf(arriba, medio, abajo) }
         var pos by remember(altoTotal) { mutableFloatStateOf(if (Prefs.portada) medio else arriba) }
@@ -205,23 +211,19 @@ fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Un
 
         // 1) El fondo, a pantalla completa y nítido.
         FondoVivo(Modifier.fillMaxSize(), intensidad = 1f)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.28f), 0.18f to Color.Transparent,
+        // Sombra arriba para que la hora y la batería se lean aunque el fondo sea claro.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.07f to Color.Black.copy(alpha = 0.22f), 0.16f to Color.Transparent,
             0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f))))
 
-        // 2) Saludo sobre el fondo: sigue a la cortina y se desvanece al subirla.
-        val sombra = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 14f)
-        Column(Modifier
-            .layout { m, c ->
-                val pl = m.measure(c.copy(minHeight = 0))
-                layout(c.maxWidth, c.maxHeight) { pl.placeRelative(0, (pos - pl.height - 14.dp.toPx()).roundToInt()) }
-            }
-            .graphicsLayer { alpha = ((pos - arriba) / (medio - arriba) * 1.4f - 0.4f).coerceIn(0f, 1f) }
-            .padding(start = 24.dp)) {
-            Text(saludo(), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.titleSmall.copy(shadow = sombra))
+        // 2) Saludo pequeño arriba a la izquierda, para que no tape el dibujo; se desvanece al subir la cortina.
+        val sombra = Shadow(Color.Black.copy(alpha = 0.75f), Offset(0f, 2f), 12f)
+        Column(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 20.dp, top = 8.dp)
+            .graphicsLayer { alpha = ((pos - arriba) / (medio - arriba)).coerceIn(0f, 1f) }) {
+            Text(saludo(), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge.copy(shadow = sombra))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(androidx.compose.ui.res.stringResource(R.string.app_name), color = Color.White, fontSize = 50.sp,
-                    style = MaterialTheme.typography.displaySmall.copy(shadow = sombra, fontWeight = FontWeight.Black))
-                Destello(Modifier.padding(start = 6.dp, bottom = 22.dp), tam = 20.dp, gira = true, colores = listOf(Color.White, Color(0xFFFFC6EC)))
+                Text(androidx.compose.ui.res.stringResource(R.string.app_name), color = Color.White, fontSize = 28.sp,
+                    style = MaterialTheme.typography.titleLarge.copy(shadow = sombra, fontWeight = FontWeight.Black))
+                Destello(Modifier.padding(start = 4.dp, bottom = 12.dp), tam = 13.dp, gira = true, colores = listOf(Color.White, Color(0xFFFFC6EC)))
             }
         }
         Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp)
@@ -247,7 +249,14 @@ fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Un
                 val pl = m.measure(Constraints.fixed(anchoTotal, altoTotal.roundToInt()))
                 layout(c.maxWidth, c.maxHeight) { pl.place(0, -pos.roundToInt()) }
             }) { FondoApp(Modifier.fillMaxSize()) }
-            Box(Modifier.fillMaxSize().background(if (oscuro) Color(0x59100C22) else Color(0x80FFFFFF)))
+            // Tinte según el fondo: morado profundo con Noche, rosado con Ángel/Cielo (o lechoso en modo claro).
+            val arteClaro = FondoDenia.efectivo.id != NOCHE.id
+            Box(Modifier.fillMaxSize().background(when {
+                oscuro && arteClaro -> Color(0xC22A1436)
+                oscuro -> Color(0x8C110C24)
+                arteClaro -> Color(0xA6FFF2F8)
+                else -> Color(0x99F6F0FF)
+            }))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent))))
 
             ZonaSeleccionable(
@@ -350,21 +359,25 @@ fun calcularRecuerdos(todos: List<Medio>): List<Recuerdo> {
 /** Carrusel de recuerdos: tarjetas altas que entran escalonadas. */
 @Composable
 private fun FilaRecuerdos(recuerdos: List<Recuerdo>, abrirVisor: (List<Medio>, Int) -> Unit) {
-    TituloEstrella("Recuerdos", Modifier.padding(start = 14.dp))
+    TituloEstrella("Recuerdos", Modifier.padding(start = 14.dp).offset(y = (-6).dp))
     LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(recuerdos, key = { _, r -> r.titulo }) { i, r ->
             val entrada = remember { Animatable(0f) }
             LaunchedEffect(Unit) { delay(70L * i); entrada.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 260f)) }
             val portada = remember(r) { r.medios.firstOrNull { !it.esVideo } ?: r.medios.first() }
+            // Zoom lento de la foto (efecto «Ken Burns»), cada tarjeta a su ritmo.
+            val zoom by rememberInfiniteTransition(label = "zoom").animateFloat(1f, 1.14f,
+                infiniteRepeatable(tween(7000 + i * 900, easing = LinearEasing), RepeatMode.Reverse), label = "z")
             Box(Modifier.graphicsLayer { alpha = entrada.value.coerceIn(0f, 1f); translationY = (1f - entrada.value) * 60f }
-                .size(122.dp, 168.dp).tocable { abrirVisor(r.medios, 0) }
-                .clip(RoundedCornerShape(26.dp)).border(1.dp, LocalVidrio.current.borde, RoundedCornerShape(26.dp))) {
-                AsyncImage(Miniatura(portada, 384), r.titulo, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                .size(96.dp, 128.dp).tocable { abrirVisor(r.medios, 0) }
+                .clip(RoundedCornerShape(22.dp)).border(1.dp, LocalVidrio.current.borde, RoundedCornerShape(22.dp))) {
+                AsyncImage(Miniatura(portada, 320), r.titulo, Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = zoom; scaleY = zoom; translationX = (zoom - 1f) * 40f * (if (i % 2 == 0) 1 else -1) }, contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
                 Destello(Modifier.align(Alignment.TopStart).padding(10.dp), tam = 14.dp, colores = listOf(Color.White, Color(0xFFFFC6EC)))
-                Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                    Text(r.titulo, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, maxLines = 2)
-                    Text(r.detalle, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1)
+                Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
+                    Text(r.titulo, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, lineHeight = 15.sp)
+                    Text(r.detalle, color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp, maxLines = 1)
                 }
             }
         }

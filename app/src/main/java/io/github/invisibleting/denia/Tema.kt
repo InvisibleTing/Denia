@@ -122,7 +122,7 @@ fun TemaApp(paleta: String, modo: Int, contenido: @Composable () -> Unit) {
         WindowCompat.getInsetsController(w, view).isAppearanceLightNavigationBars = !oscuro
     }
     SideEffect { FondoDenia.oscuroActual = oscuro }
-        CompositionLocalProvider(LocalVidrio provides vidrio) {
+        CompositionLocalProvider(LocalVidrio provides vidrio, androidx.compose.material3.LocalContentColor provides esquema.onSurface) {
         MaterialTheme(colorScheme = esquema, typography = TIPOGRAFIA, content = contenido)
     }
 }

@@ -225,15 +225,15 @@ fun FichaVidrio(texto: String, elegida: Boolean, icono: ImageVector? = null, alT
 fun BarraFlotante(secciones: List<Seccion>, actual: Seccion, modifier: Modifier = Modifier, alRemi: () -> Unit, alElegir: (Seccion) -> Unit) {
     val p = MaterialTheme.colorScheme.primary; val a = MaterialTheme.colorScheme.tertiary
     val mitad = (secciones.size + 1) / 2
-    Box(modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth().height(86.dp)) {
+    Box(modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth().height(76.dp)) {
         Row(Modifier.align(Alignment.BottomCenter)
             .shadow(18.dp, RoundedCornerShape(30.dp), ambientColor = p.copy(alpha = 0.45f), spotColor = a.copy(alpha = 0.45f))
             .vidrio(RoundedCornerShape(30.dp), fuerte = true)
             .background(if (LocalVidrio.current.oscuro) Color(0xCC15122A) else Color(0xB3FFFFFF))
-            .fillMaxWidth().height(66.dp).padding(horizontal = 4.dp),
+            .fillMaxWidth().height(58.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
             secciones.take(mitad).forEach { s -> ItemBarra(s, s == actual) { alElegir(s) } }
-            Box(Modifier.width(76.dp))
+            Box(Modifier.width(68.dp))
             secciones.drop(mitad).forEach { s -> ItemBarra(s, s == actual) { alElegir(s) } }
         }
         BotonRemi(Modifier.align(Alignment.TopCenter), alRemi)
@@ -244,13 +244,13 @@ fun BarraFlotante(secciones: List<Seccion>, actual: Seccion, modifier: Modifier 
 private fun RowScope.ItemBarra(s: Seccion, sel: Boolean, alTocar: () -> Unit) {
     val p = MaterialTheme.colorScheme.primary; val a = MaterialTheme.colorScheme.tertiary
     val k by animateFloatAsState(if (sel) 1f else 0f, spring(dampingRatio = 0.6f), label = "sel")
-    Column(Modifier.weight(1f).tocable(alTocar = alTocar).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.weight(1f).tocable(alTocar = alTocar).padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.graphicsLayer { val e = 0.92f + 0.08f * k; scaleX = e; scaleY = e }.clip(RoundedCornerShape(50))
             .background(Brush.linearGradient(listOf(p.copy(alpha = 0.34f * k), a.copy(alpha = 0.28f * k))))
-            .padding(horizontal = 14.dp, vertical = 4.dp)) {
-            Icon(s.icono, s.titulo, tint = if (sel) p else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(23.dp))
+            .padding(horizontal = 14.dp, vertical = 2.dp)) {
+            Icon(s.icono, s.titulo, tint = if (sel) p else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
         }
-        Text(s.titulo, fontSize = 11.sp, fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
+        Text(s.titulo, fontSize = 10.sp, fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
             color = if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
@@ -263,7 +263,7 @@ fun BotonRemi(modifier: Modifier = Modifier, alTocar: () -> Unit) {
     val inf = rememberInfiniteTransition(label = "remi")
     val giro by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "giro")
     val pulso by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "pulso")
-    Box(modifier.size(72.dp).tocable(alTocar = alTocar), contentAlignment = Alignment.Center) {
+    Box(modifier.size(64.dp).tocable(alTocar = alTocar), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2
             drawCircle(Brush.radialGradient(listOf(p.copy(alpha = 0.45f + 0.2f * pulso), Color.Transparent), center, r * 1.05f), r * 1.05f)
@@ -272,6 +272,6 @@ fun BotonRemi(modifier: Modifier = Modifier, alTocar: () -> Unit) {
                 destello(Offset(center.x + r * 0.82f, center.y), r * (0.13f + 0.05f * pulso), listOf(Color.White, a), halo = false)
             }
         }
-        Image(painterResource(R.drawable.remi_boton), "Remi", Modifier.size(56.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+        Image(painterResource(R.drawable.remi_boton), "Remi", Modifier.size(49.dp).clip(CircleShape), contentScale = ContentScale.Crop)
     }
 }

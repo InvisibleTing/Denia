@@ -97,11 +97,24 @@ fun Entrada(fondo: Color, acento: Color, primario: Color, nombre: String, imagen
             val p = Offset(lerp(origen.x, destino.x, junta), lerp(origen.y, destino.y, junta) + flota)
             val lado = lerp(size.minDimension * 0.07f * r[2], R * 0.16f, junta)
             val a = seg(s, 0f, 0.5f) * desvanecer
-            rotate(lerp(r[3], i * 20f, junta), p) {
-                drawRoundRect(if (i % 3 == 0) acento.copy(alpha = 0.85f * a) else primario.copy(alpha = 0.75f * a),
-                    topLeft = Offset(p.x - lado / 2, p.y - lado * 0.4f), size = Size(lado, lado * 0.8f), cornerRadius = CornerRadius(lado * 0.18f))
-                drawRoundRect(Color.White.copy(alpha = 0.18f * a), topLeft = Offset(p.x - lado / 2 + 3f, p.y - lado * 0.4f + 3f),
-                    size = Size(lado - 6f, lado * 0.3f), cornerRadius = CornerRadius(lado * 0.12f))
+            rotate(lerp(r[3], i * 20f, junta) + s * 40f * (1f - junta), p) {
+                if (i % 3 == 0) {
+                    // ✦ que se junta con las plumas
+                    destello(p, lado * 0.55f, listOf(Color.White, acento, primario), a)
+                } else {
+                    // Pluma: cañón y dos barbas curvas
+                    val l = lado * 1.1f
+                    val pluma = Path().apply {
+                        moveTo(p.x, p.y - l / 2)
+                        quadraticBezierTo(p.x + l * 0.32f, p.y - l * 0.1f, p.x + l * 0.05f, p.y + l / 2)
+                        lineTo(p.x - l * 0.02f, p.y + l / 2)
+                        quadraticBezierTo(p.x - l * 0.3f, p.y - l * 0.05f, p.x, p.y - l / 2)
+                        close()
+                    }
+                    drawPath(pluma, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f * a), (if (i % 2 == 0) primario else acento).copy(alpha = 0.6f * a)),
+                        p.y - l / 2, p.y + l / 2))
+                    drawLine(Color.White.copy(alpha = 0.7f * a), Offset(p.x, p.y - l * 0.45f), Offset(p.x + l * 0.02f, p.y + l * 0.62f), strokeWidth = 1.6f)
+                }
             }
         }
 

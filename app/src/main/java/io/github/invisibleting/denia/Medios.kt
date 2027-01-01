@@ -103,7 +103,9 @@ object Galeria {
         val a = lista.groupBy { it.carpetaId }.map { (id, m) ->
             val ordenados = m.sortedByDescending { it.fecha }
             val elegida = Prefs.portada(id).let { p -> m.firstOrNull { it.id == p } }
-            Album(id, m.first().carpeta.ifBlank { "Sin carpeta" }, m.first().rutaRelativa, elegida ?: ordenados.first(),
+            // Las capturas de la propia Remi no sirven de portada
+            val natural = ordenados.firstOrNull { val n = it.nombre.lowercase(); "remi" !in n && "denia" !in n } ?: ordenados.first()
+            Album(id, m.first().carpeta.ifBlank { "Sin carpeta" }, m.first().rutaRelativa, elegida ?: natural,
                 m.size, m.count { it.esVideo }, m.sumOf { it.tamano })
         }
         val ordenados = when (orden) {
