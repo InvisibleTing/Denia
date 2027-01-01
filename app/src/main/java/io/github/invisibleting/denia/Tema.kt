@@ -30,9 +30,9 @@ class Pal(
 )
 
 val PALETAS = listOf(
-    // Predeterminada de Denia: sale del fondo (rosa, violeta y azul noche).
-    Pal("denia", "Denia", 0xFF7B4BB0, 0xFFF1DDF3, 0xFFE3A8D9, 0xFF5D3C6A, 0xFFC2407F, 0xFFFF9FCB,
-        0xFFFDF7FC, 0xFF14142A, 0xFF211F3A, 0xFFDCCBE3, 0xFF3B3560),
+    // Predeterminada de Remi: rosa del cabello y violeta del vestido.
+    Pal("denia", "Remi", 0xFFA43C86, 0xFFFAD8EC, 0xFFF4A9D6, 0xFF6A3A6E, 0xFF7B4BB0, 0xFFC7B3FF,
+        0xFFFDF6FB, 0xFF17122A, 0xFF231B38, 0xFFE6CBDD, 0xFF40345E),
     Pal("quetzal", "Quetzal", 0xFF117A8A, 0xFFD3F1F2, 0xFF63D2C6, 0xFF0E4E5C, 0xFFB38600, 0xFFF2C14E,
         0xFFF4FAFB, 0xFF070924, 0xFF10133A, 0xFFC4DADD, 0xFF2B3070),
     Pal("bosque", "Bosque", 0xFF2E7D4F, 0xFFDDF2E4, 0xFFA8DDB8, 0xFF1F5A38, 0xFFB8860B, 0xFFE0B84C,
@@ -98,7 +98,8 @@ fun TemaApp(paleta: String, modo: Int, contenido: @Composable () -> Unit) {
         WindowCompat.getInsetsController(w, view).isAppearanceLightStatusBars = !oscuro
         WindowCompat.getInsetsController(w, view).isAppearanceLightNavigationBars = !oscuro
     }
-    CompositionLocalProvider(LocalVidrio provides vidrio) {
+    SideEffect { FondoDenia.oscuroActual = oscuro }
+        CompositionLocalProvider(LocalVidrio provides vidrio) {
         MaterialTheme(colorScheme = esquema, content = contenido)
     }
 }

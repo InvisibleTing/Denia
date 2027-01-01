@@ -252,7 +252,7 @@ private fun PantallaAjustes(acceso: Acceso, paleta: String, alPaleta: (String) -
     val ffmpeg = remember { Reproductor.ffmpegDisponible() }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
-        EncabezadoVidrio("Ajustes", "Denia ${Updater.currentName(ctx)}", Modifier.padding(start = 0.dp))
+        EncabezadoVidrio("Ajustes", "Remi ${Updater.currentName(ctx)}", Modifier.padding(start = 0.dp))
 
         GrupoAjustes("Apariencia") {
             Text("Paleta", Modifier.padding(start = 16.dp, top = 14.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge)
@@ -265,6 +265,8 @@ private fun PantallaAjustes(acceso: Acceso, paleta: String, alPaleta: (String) -
                 listOf("Sistema", "Cristal claro", "Cristal oscuro").forEachIndexed { i, n -> FichaVidrio(n, i == modo) { alModo(i) } }
             }
             Text("Fondo", Modifier.padding(start = 16.dp, top = 14.dp), style = MaterialTheme.typography.labelLarge)
+            Text("«Automático» usa Noche en modo oscuro y Ángel (animado) en modo claro", Modifier.padding(start = 16.dp, end = 16.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.padding(horizontal = 12.dp)) { SelectorFondo() }
             Interruptor("Fondo animado", if (FondoDenia.fallo) "No se pudo cargar el fondo en este teléfono" else "Chispas, estrellas, brillos y movimiento al inclinar", fondoAnimado) { fondoAnimado = it; Prefs.fondoAnimado = it }
             Interruptor("Portada en Fotos", "El fondo arriba de la línea de tiempo", portada) { portada = it; Prefs.portada = it }
@@ -275,9 +277,9 @@ private fun PantallaAjustes(acceso: Acceso, paleta: String, alPaleta: (String) -
             if (android.os.Build.VERSION.SDK_INT >= 30) Interruptor("Enviar a la papelera al eliminar",
                 if (papelera) "Se puede recuperar durante 30 días" else "Se borra para siempre", papelera) { papelera = it; Prefs.usarPapelera = it }
             Interruptor("Preguntar antes de eliminar", null, confirmar) { confirmar = it; Prefs.confirmarEliminar = it }
-            Opcion("Carpetas excluidas", if (excluidas.isEmpty()) "Ninguna" else "${excluidas.size} no se muestran en Denia") { verExcluidas = true }
+            Opcion("Carpetas excluidas", if (excluidas.isEmpty()) "Ninguna" else "${excluidas.size} no se muestran en Remi") { verExcluidas = true }
             Opcion("Carpetas ocultas", if (ocultas.isEmpty()) "Ninguna" else "${ocultas.size} escondidas para todas las galerías") { verOcultas = true }
-            if (acceso == Acceso.Parcial) Opcion("Acceso limitado a tus fotos", "Denia solo ve las fotos que elegiste. Toca para darle acceso a todas.") { Permisos.abrirAjustesDeLaApp(ctx) }
+            if (acceso == Acceso.Parcial) Opcion("Acceso limitado a tus fotos", "Remi solo ve las fotos que elegiste. Toca para darle acceso a todas.") { Permisos.abrirAjustesDeLaApp(ctx) }
         }
 
         GrupoAjustes("Visor") {
@@ -292,7 +294,7 @@ private fun PantallaAjustes(acceso: Acceso, paleta: String, alPaleta: (String) -
         }
 
         GrupoAjustes("Seguridad") {
-            Interruptor("Proteger Denia con PIN", if (Seguridad.hayPin()) "Se pide al abrir la app" else "Crea un PIN de 4 a 8 números", pinApp) { nuevo ->
+            Interruptor("Proteger Remi con PIN", if (Seguridad.hayPin()) "Se pide al abrir la app" else "Crea un PIN de 4 a 8 números", pinApp) { nuevo ->
                 if (nuevo) pedirPin = { pinApp = true; Prefs.pinApp = true; Seguridad.desbloqueadaSesion = true }
                 else pedirPin = { pinApp = false; Prefs.pinApp = false }
             }

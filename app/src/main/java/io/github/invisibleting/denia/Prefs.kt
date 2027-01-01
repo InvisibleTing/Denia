@@ -57,7 +57,7 @@ object Prefs {
 
     /** Fondo elegido: esfera, mirada, calma, de_pie o propio. */
     var fondo: String
-        get() = sp.getString("fondo", "esfera") ?: "esfera"
+        get() = sp.getString("fondo", "auto") ?: "auto"
         set(v) = sp.edit().putString("fondo", v).apply()
 
     /** Explorador: carpetas favoritas (una ruta por línea). */

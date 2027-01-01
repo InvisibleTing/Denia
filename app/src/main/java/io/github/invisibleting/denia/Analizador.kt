@@ -195,7 +195,7 @@ fun PantallaAnalizador(alVolver: () -> Unit, abrirEnArchivos: (File) -> Unit) {
                 if (!Archivos.accesoTotal(ctx)) item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("Para analizar todas las carpetas, Denia necesita el acceso a todos los archivos.", style = MaterialTheme.typography.bodyMedium)
+                            Text("Para analizar todas las carpetas, Remi necesita el acceso a todos los archivos.", style = MaterialTheme.typography.bodyMedium)
                             FilledTonalButton(onClick = { Archivos.pedirAccesoTotal(ctx) }, modifier = Modifier.padding(top = 8.dp)) { Text("Dar acceso") }
                         }
                     }

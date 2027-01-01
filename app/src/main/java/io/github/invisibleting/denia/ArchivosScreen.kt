@@ -206,7 +206,7 @@ private fun TarjetaAcceso(alPedir: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
         Column(Modifier.padding(16.dp)) {
             Text("Falta el acceso a todos los archivos", fontWeight = FontWeight.SemiBold)
-            Text("Para ver y ordenar todas tus carpetas, activa «Permitir acceso para administrar todos los archivos» para Denia.",
+            Text("Para ver y ordenar todas tus carpetas, activa «Permitir acceso para administrar todos los archivos» para Remi.",
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
             FilledTonalButton(onClick = alPedir) { Text("Dar acceso") }
         }
@@ -253,7 +253,7 @@ private fun InicioArchivos(p: Pestana, abrirApps: () -> Unit, abrirAnalizador: (
             AccesoRapido("Música", Icons.Filled.MusicNote, File(raiz, Environment.DIRECTORY_MUSIC)),
             AccesoRapido("Películas", Icons.Filled.Movie, File(raiz, Environment.DIRECTORY_MOVIES)),
             AccesoRapido("WhatsApp", Icons.Filled.Folder, File(raiz, "Android/media/com.whatsapp/WhatsApp/Media")),
-            AccesoRapido("Respaldos", Icons.Filled.Folder, File(raiz, "Denia/Respaldos")),
+            AccesoRapido("Respaldos", Icons.Filled.Folder, File(raiz, "Remi/Respaldos")),
         ).filter { it.ruta.exists() }
     }
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -658,7 +658,7 @@ fun compartirArchivos(ctx: Context, fs: List<File>) {
 
 fun instalarApk(ctx: Context, f: File) {
     if (!ctx.packageManager.canRequestPackageInstalls()) {
-        aviso(ctx, "Permite a Denia instalar apps y vuelve a tocar el APK")
+        aviso(ctx, "Permite a Remi instalar apps y vuelve a tocar el APK")
         ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
         return
     }

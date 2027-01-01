@@ -505,7 +505,7 @@ private fun aviso(ctx: Context, t: String) = Toast.makeText(ctx, t, Toast.LENGTH
 
 private fun necesitaAcceso(ctx: Context): Boolean {
     if (Archivos.accesoTotal(ctx)) return false
-    aviso(ctx, "Da a Denia el acceso a todos los archivos para esto"); Archivos.pedirAccesoTotal(ctx)
+    aviso(ctx, "Da a Remi el acceso a todos los archivos para esto"); Archivos.pedirAccesoTotal(ctx)
     return true
 }
 
@@ -628,7 +628,7 @@ private fun guardarRedimensionada(ctx: Context, m: Medio, pct: Int): Boolean = t
     val h = (src.height.toLong() * objetivoW / src.width).toInt().coerceAtLeast(1)
     val res = Bitmap.createScaledBitmap(src, objetivoW, h, true)
     val base = m.nombre.substringBeforeLast('.')
-    val carpeta = m.rutaRelativa.takeIf { it.startsWith("DCIM/") || it.startsWith("Pictures/") } ?: "Pictures/Denia/"
+    val carpeta = m.rutaRelativa.takeIf { it.startsWith("DCIM/") || it.startsWith("Pictures/") } ?: "Pictures/Remi/"
     val valores = ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, "${base}_${objetivoW}x$h.jpg")
         put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")

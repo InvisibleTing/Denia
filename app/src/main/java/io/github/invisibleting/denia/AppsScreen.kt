@@ -115,12 +115,12 @@ object Apps {
         }
     }
 
-    val carpetaRespaldos: File get() = File(Environment.getExternalStorageDirectory(), "Denia/Respaldos")
+    val carpetaRespaldos: File get() = File(Environment.getExternalStorageDirectory(), "Remi/Respaldos")
 
     /** Copia el APK (o un .apks con todas sus partes) a Denia/Respaldos. */
     fun respaldar(ctx: Context, apps: List<AppInstalada>) {
         if (!Archivos.accesoTotal(ctx)) {
-            Toast.makeText(ctx, "Da a Denia el acceso a todos los archivos para guardar respaldos", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, "Da a Remi el acceso a todos los archivos para guardar respaldos", Toast.LENGTH_LONG).show()
             Archivos.pedirAccesoTotal(ctx); return
         }
         Operaciones.lanzar(ctx, "Respaldando") { avance, tocados ->
@@ -149,7 +149,7 @@ object Apps {
                 hecho += a.tamano
                 avance(a.nombre, hecho, total)
             }
-            "Respaldado en Denia/Respaldos"
+            "Respaldado en Remi/Respaldos"
         }
     }
 
@@ -268,7 +268,7 @@ fun PantallaApps(alVolver: () -> Unit) {
                 }
                 ListItem(headlineContent = { Text("Abrir") }, leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
                     modifier = Modifier.clickable { detalle = null; Apps.abrir(ctx, a) })
-                ListItem(headlineContent = { Text("Respaldar APK") }, supportingContent = { Text("Se guarda en Denia/Respaldos") },
+                ListItem(headlineContent = { Text("Respaldar APK") }, supportingContent = { Text("Se guarda en Remi/Respaldos") },
                     leadingContent = { Icon(Icons.Filled.Archive, null) }, modifier = Modifier.clickable { detalle = null; Apps.respaldar(ctx, listOf(a)) })
                 ListItem(headlineContent = { Text("Compartir APK") }, leadingContent = { Icon(Icons.Filled.Share, null) },
                     modifier = Modifier.clickable { detalle = null; Apps.compartir(ctx, a) })

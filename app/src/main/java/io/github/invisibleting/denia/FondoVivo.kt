@@ -9,6 +9,17 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.net.Uri
+import android.graphics.Matrix
+import android.view.TextureView
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,7 +58,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Qué flota sobre el fondo. */
-enum class Particulas { Burbujas, Chispas }
+enum class Particulas { Burbujas, Chispas, Plumas }
 
 /**
  * Un punto del dibujo que brilla y late (el emblema, la esfera, el orbe del halo…).
@@ -57,27 +68,18 @@ class Brillo(val v: Offset, val h: Offset?, val radio: Float, val centro: Color,
 
 /** Un fondo de la app. [foco] es la altura (0 arriba, 1 abajo) que se mantiene a la vista al recortar: la cara. */
 class Fondo(val id: String, val nombre: String, val res: Int, val foco: Float, val particulas: Particulas,
-            val brillos: List<Brillo>, val tieneHorizontal: Boolean = false)
+            val brillos: List<Brillo>, val tieneHorizontal: Boolean = false, val video: Int = 0)
 
-private val ORBE_CENTRO = Color(0xFFFFB08A)
-private val ORBE_BORDE = Color(0xFFFF4D3D)
-
-/** Fondos que vienen con Denia (dibujos y animaciones del amigo del usuario). */
-val FONDOS = listOf(
-    Fondo("esfera", "Esfera", R.drawable.fondo_esfera, 0.24f, Particulas.Burbujas, listOf(
-        Brillo(Offset(0.533f, 0.339f), Offset(0.497f, 0.42f), 0.075f, Color(0xFFFFA8E4), Color(0xFF8E6CFF), 1.7f, 0f),
-        Brillo(Offset(0.538f, 0.807f), Offset(0.481f, 0.828f), 0.11f, Color(0xFFFFD6F4), Color(0xFF9F8CFF), 1.1f, 1.3f),
-    ), tieneHorizontal = true),
-    Fondo("mirada", "Mirada", R.drawable.fondo_mirada, 0.25f, Particulas.Chispas, listOf(
-        Brillo(Offset(0.545f, 0.04f), null, 0.06f, ORBE_CENTRO, ORBE_BORDE, 1.4f, 0f, estrella = true),
-    )),
-    Fondo("calma", "Calma", R.drawable.fondo_calma, 0.22f, Particulas.Chispas, listOf(
-        Brillo(Offset(0.535f, 0.076f), null, 0.055f, ORBE_CENTRO, ORBE_BORDE, 1.4f, 0.6f, estrella = true),
-    )),
-    Fondo("de_pie", "De pie", R.drawable.fondo_de_pie, 0.2f, Particulas.Chispas, listOf(
-        Brillo(Offset(0.562f, 0.096f), null, 0.05f, Color(0xFFD9E4FF), Color(0xFF5B7BFF), 1.4f, 1.1f, estrella = true),
-    )),
-)
+/** Fondos de Remi (dibujos y animación Live2D del amigo del usuario). */
+val NOCHE = Fondo("noche", "Noche", R.drawable.fondo_noche, 0.27f, Particulas.Plumas, listOf(
+    Brillo(Offset(0.13f, 0.39f), null, 0.09f, Color(0xFFFFFFFF), Color(0xFFB38CFF), 1.2f, 0f, estrella = true),
+    Brillo(Offset(0.42f, 0.41f), null, 0.035f, Color(0xFFE9DDFF), Color(0xFF8E6CFF), 1.8f, 1.5f),
+))
+val ANGEL = Fondo("angel", "Ángel", R.drawable.fondo_angel, 0.28f, Particulas.Plumas, emptyList(), video = R.raw.fondo_angel)
+val CIELO = Fondo("cielo", "Cielo", R.drawable.fondo_cielo, 0.17f, Particulas.Plumas, listOf(
+    Brillo(Offset(0.75f, 0.05f), null, 0.12f, Color(0xFFFFFFFF), Color(0xFF9FD8FF), 0.9f, 0f, estrella = true),
+))
+val FONDOS = listOf(NOCHE, ANGEL, CIELO)
 
 /** Fondo elegido por el usuario desde su galería (se guarda en la app, nunca sale del teléfono). */
 private val PROPIO = Fondo("propio", "Mi fondo", 0, 0.3f, Particulas.Chispas, emptyList())
@@ -88,6 +90,13 @@ object FondoDenia {
         private set
     var elegido by mutableStateOf(FONDOS.first())
         private set
+    /** Automático: «Noche» en modo oscuro y «Ángel» en modo claro. */
+    var automatico by mutableStateOf(true)
+        private set
+    /** Lo pone el tema: si la app está en modo oscuro. */
+    var oscuroActual by mutableStateOf(true)
+    /** El fondo que se ve ahora. */
+    val efectivo: Fondo get() = if (automatico) (if (oscuroActual) NOCHE else ANGEL) else elegido
     private var imagen by mutableStateOf<Pair<String, ImageBitmap>?>(null)
     /** Si la imagen no se pudo cargar (poca memoria o archivo dañado), se usa un degradado. */
     @Volatile var fallo = false
@@ -95,6 +104,7 @@ object FondoDenia {
 
     fun iniciar(ctx: Context) {
         val id = Prefs.fondo
+        automatico = id == "auto" || FONDOS.none { it.id == id } && id != PROPIO.id
         elegido = if (id == PROPIO.id && archivoPropio(ctx).exists()) PROPIO else FONDOS.firstOrNull { it.id == id } ?: FONDOS.first()
     }
 
@@ -102,7 +112,13 @@ object FondoDenia {
     fun hayPropio(ctx: Context) = archivoPropio(ctx).exists()
     val propio: Fondo get() = PROPIO
 
+    fun elegirAutomatico() {
+        automatico = true; Prefs.fondo = "auto"
+        borroso = null; imagen = null; fallo = false; version++
+    }
+
     fun elegir(f: Fondo) {
+        automatico = false
         elegido = f
         borroso = null
         Prefs.fondo = f.id
@@ -111,7 +127,7 @@ object FondoDenia {
         version++
     }
 
-    private fun clave(ctx: Context, h: Boolean) = "${elegido.id}:${if (h && elegido.tieneHorizontal) "h" else "v"}:$version"
+    private fun clave(ctx: Context, h: Boolean) = efectivo.let { f -> "${f.id}:${if (h && f.tieneHorizontal) "h" else "v"}:$version" }
 
     fun enMemoria(ctx: Context, horizontal: Boolean): ImageBitmap? = imagen?.takeIf { it.first == clave(ctx, horizontal) }?.second
 
@@ -123,7 +139,7 @@ object FondoDenia {
         imagen?.takeIf { it.first == k }?.let { return it.second }
         if (fallo) return null
         return try {
-            val f = elegido
+            val f = efectivo
             val bmp = if (f.id == PROPIO.id) BitmapFactory.decodeFile(archivoPropio(ctx).path)
                       else BitmapFactory.decodeResource(ctx.resources, f.res)
             val img = bmp?.asImageBitmap()
@@ -222,10 +238,11 @@ private val COLORES_CHISPA = listOf(Color(0xFFB38CFF), Color(0xFF7FE3FF), Color(
 fun FondoVivo(modifier: Modifier = Modifier, foco: Float? = null, animado: Boolean = Prefs.fondoAnimado, intensidad: Float = 1f) {
     val ctx = LocalContext.current
     val horizontal = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val fondo = FondoDenia.elegido
+    val fondo = FondoDenia.efectivo
     val version = FondoDenia.version
     val img = FondoDenia.enMemoria(ctx, horizontal)
-    LaunchedEffect(horizontal, version) { if (img == null) withContext(Dispatchers.IO) { FondoDenia.cargar(ctx) } }
+    val conVideo = animado && fondo.video != 0
+    LaunchedEffect(horizontal, version, FondoDenia.efectivo.id) { if (img == null) withContext(Dispatchers.IO) { FondoDenia.cargar(ctx) } }
     var t by remember { mutableFloatStateOf(0f) }
     if (animado) LaunchedEffect(Unit) {
         val inicio = withFrameNanos { it }
@@ -235,12 +252,20 @@ fun FondoVivo(modifier: Modifier = Modifier, foco: Float? = null, animado: Boole
     val usarH = horizontal && fondo.tieneHorizontal
     val alto = foco ?: fondo.foco
 
-    Canvas(modifier.clipToBounds()) {
+    Box(modifier.clipToBounds()) {
+    if (conVideo) VideoFondo(fondo.video, alto, Modifier.fillMaxSize())
+    Canvas(Modifier.fillMaxSize()) {
+        val dp = density
+        if (conVideo) {
+            // El Live2D ya se mueve: encima solo estrellas y plumas suaves.
+            estrellas(t, dp, intensidad * 0.6f)
+            PLUMAS.forEach { pluma(it, t, dp, intensidad * 0.8f) }
+            return@Canvas
+        }
         if (img == null) {
             drawRect(Brush.verticalGradient(listOf(Color(0xFF3B2A6E), Color(0xFF14142A))))
             return@Canvas
         }
-        val dp = density
         // «Recortar para llenar», con margen para respirar y moverse sin ver los bordes.
         val zoom = 1.07f + if (animado) 0.025f * sin(t * 0.33f) else 0f
         val s = max(size.width / img.width, size.height / img.height) * zoom
@@ -261,7 +286,81 @@ fun FondoVivo(modifier: Modifier = Modifier, foco: Float? = null, animado: Boole
         when (fondo.particulas) {
             Particulas.Burbujas -> BURBUJAS.forEach { burbuja(it, t, dp, intensidad) }
             Particulas.Chispas -> CHISPAS.forEach { chispa(it, t, dp, intensidad) }
+            Particulas.Plumas -> { PLUMAS.forEach { pluma(it, t, dp, intensidad) }; CHISPAS.take(12).forEach { chispa(it, t, dp, intensidad * 0.7f) } }
         }
+    }
+    }
+}
+
+/** Video en bucle, sin sonido, recortado para llenar y con la cara a la vista. Se pausa cuando la app no se ve. */
+@Composable
+private fun VideoFondo(res: Int, foco: Float, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val player = remember(res) {
+        ExoPlayer.Builder(ctx).build().apply {
+            volume = 0f
+            repeatMode = Player.REPEAT_MODE_ONE
+            setMediaItem(MediaItem.fromUri(Uri.parse("android.resource://${ctx.packageName}/$res")))
+            prepare()
+            playWhenReady = true
+        }
+    }
+    @Suppress("DEPRECATION") val ciclo = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(player, ciclo) {
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) { Lifecycle.Event.ON_PAUSE -> player.pause(); Lifecycle.Event.ON_RESUME -> player.play(); else -> {} }
+        }
+        ciclo.lifecycle.addObserver(obs)
+        onDispose { ciclo.lifecycle.removeObserver(obs); player.release() }
+    }
+    AndroidView(factory = { c ->
+        TextureView(c).also { tv ->
+            fun ajustar() {
+                val vw = player.videoSize.width.toFloat().takeIf { it > 0 } ?: 720f
+                val vh = player.videoSize.height.toFloat().takeIf { it > 0 } ?: 1280f
+                val w = tv.width.toFloat(); val h = tv.height.toFloat()
+                if (w <= 0f || h <= 0f) return
+                val e = max(w / vw, h / vh) * 1.04f
+                val alto = vh * e
+                val m = Matrix()
+                m.setScale(vw * e / w, alto / h, w / 2, h / 2)
+                val arribaCentrado = (h - alto) / 2
+                val arriba = (h / 2 - foco * alto).coerceIn(h - alto, 0f)
+                m.postTranslate(0f, arriba - arribaCentrado)
+                tv.setTransform(m)
+            }
+            tv.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> ajustar() }
+            player.addListener(object : Player.Listener { override fun onVideoSizeChanged(videoSize: VideoSize) { ajustar() } })
+            player.setVideoTextureView(tv)
+        }
+    }, modifier = modifier)
+}
+
+/** [x, tamaño, velocidad, fase, giro] */
+private val PLUMAS = Random(51).let { r -> List(9) { floatArrayOf(ladoAleatorio(r, 0.3f), 9f + r.nextFloat() * 11f, 0.016f + r.nextFloat() * 0.022f, r.nextFloat(), r.nextFloat() * 360f) } }
+
+/** Pluma blanca que cae despacio meciéndose, como las de los dibujos. */
+private fun DrawScope.pluma(p: FloatArray, t: Float, dp: Float, intensidad: Float) {
+    val ciclo = (t * p[2] + p[3]) % 1f
+    val largo = p[1] * dp * 1.6f
+    val y = -largo + (size.height + largo * 2) * ciclo
+    val x = p[0] * size.width + sin(t * 0.55f + p[3] * 8f) * 28f * dp
+    val a = (minOf(ciclo / 0.1f, (1f - ciclo) / 0.15f, 1f)).coerceIn(0f, 1f) * 0.85f * intensidad
+    if (a <= 0.01f) return
+    val c = Offset(x, y)
+    val angulo = p[4] + sin(t * 0.8f + p[3] * 5f) * 35f
+    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.25f * a), Color.Transparent), c, largo * 1.3f), radius = largo * 1.3f, center = c)
+    rotate(angulo, c) {
+        val ancho = largo * 0.32f
+        val hoja = Path().apply {
+            moveTo(c.x, c.y - largo)
+            cubicTo(c.x + ancho * 1.3f, c.y - largo * 0.5f, c.x + ancho, c.y + largo * 0.4f, c.x, c.y + largo * 0.75f)
+            cubicTo(c.x - ancho * 0.9f, c.y + largo * 0.3f, c.x - ancho * 1.2f, c.y - largo * 0.55f, c.x, c.y - largo)
+            close()
+        }
+        drawPath(hoja, Color.White.copy(alpha = 0.78f * a))
+        drawPath(hoja, Color(0xFFE6DAFF).copy(alpha = 0.6f * a), style = Stroke(width = dp * 0.6f))
+        drawLine(Color(0xFFD9CCF5).copy(alpha = 0.9f * a), Offset(c.x, c.y - largo * 0.9f), Offset(c.x, c.y + largo), strokeWidth = dp * 0.9f)
     }
 }
 
@@ -385,7 +484,7 @@ fun FondoApp(modifier: Modifier = Modifier) {
     val horizontal = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val version = FondoDenia.version
     val img = FondoDenia.borrosoEnMemoria(ctx, horizontal)
-    LaunchedEffect(horizontal, version) { if (img == null) withContext(Dispatchers.IO) { FondoDenia.cargarBorroso(ctx) } }
+    LaunchedEffect(horizontal, version, FondoDenia.efectivo.id) { if (img == null) withContext(Dispatchers.IO) { FondoDenia.cargarBorroso(ctx) } }
     val v = LocalVidrio.current
     val animado = Prefs.fondoAnimado
     var t by remember { mutableFloatStateOf(0f) }
@@ -408,6 +507,7 @@ fun FondoApp(modifier: Modifier = Modifier) {
             val k = if (v.oscuro) 0.45f else 0.6f
             estrellas(t * 0.6f, dp, 0.35f * k)
             CHISPAS.take(10).forEach { chispa(it, t * 0.5f, dp, 0.35f * k) }
+            PLUMAS.take(4).forEach { pluma(it, t * 0.5f, dp, 0.3f * k) }
         }
     }
 }

@@ -1,4 +1,4 @@
-name: Publicar Denia
+name: Publicar Remi
 
 # Se lanza al subir una etiqueta vX.Y.Z (Claude la sube) o a mano: Actions → "Publicar Denia" → Run workflow.
 # Compila los APK firmados y crea el Release vX.Y.Z con las notas de novedades/vX.Y.Z.md.
@@ -66,7 +66,7 @@ jobs:
           mkdir -p out
           for f in app/build/outputs/apk/release/*.apk; do
             n=$(basename "$f" .apk); abi=${n#app-}; abi=${abi%-release}
-            cp "$f" "out/Denia-v$V-$abi.apk"
+            cp "$f" "out/Remi-v$V-$abi.apk"
           done
           ls -la out
 
@@ -75,4 +75,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=${{ steps.v.outputs.version }}
-          gh release create "v$V" out/*.apk --title "Denia v$V" --notes-file "novedades/v$V.md"
+          gh release create "v$V" out/*.apk --title "Remi v$V" --notes-file "novedades/v$V.md"

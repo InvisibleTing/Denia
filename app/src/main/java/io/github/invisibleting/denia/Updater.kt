@@ -24,7 +24,7 @@ data class UpdateInfo(val version: String, val url: String, val notes: String, v
 /** Actualización automática desde GitHub Releases (InvisibleTing/Denia). */
 object Updater {
     const val REPO = "InvisibleTing/Denia"
-    private const val UA = "Denia-Android"
+    private const val UA = "Remi-Android"
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
 
     fun currentCode(ctx: Context): Int = try {
@@ -92,7 +92,7 @@ object Updater {
         dir?.listFiles()?.filter { it.name.startsWith("Denia-") && it.name.endsWith(".apk") }?.forEach { it.delete() }
         val req = DownloadManager.Request(Uri.parse(info.url))
             .addRequestHeader("User-Agent", UA)
-            .setTitle("Denia ${info.version}")
+            .setTitle("Remi ${info.version}")
             .setDescription("Descargando la actualización")
             .setMimeType("application/vnd.android.package-archive")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
@@ -181,7 +181,7 @@ class UpdateDoneReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = androidx.core.app.NotificationCompat.Builder(ctx, "actualizacion")
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle("Denia $ver descargada")
+                .setContentTitle("Remi $ver descargada")
                 .setContentText("Toca para instalar la actualización")
                 .setContentIntent(pi).setAutoCancel(true)
                 .build()

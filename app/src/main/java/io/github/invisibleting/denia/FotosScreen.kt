@@ -138,7 +138,7 @@ private fun PortadaFotos(fotos: Int, videos: Int, alCambiarColumnas: () -> Unit)
         BotonVidrio(Icons.Filled.GridView, "Cambiar tamaño", Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp), color = Color.White) { alCambiarColumnas() }
         Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 24.dp)) {
             Text(saludo(), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge.copy(shadow = sombra))
-            Text("Denia", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 44.sp, style = MaterialTheme.typography.displaySmall.copy(shadow = sombra))
+            Text(androidx.compose.ui.res.stringResource(R.string.app_name), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 44.sp, style = MaterialTheme.typography.displaySmall.copy(shadow = sombra))
             if (fotos + videos > 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pastilla("$fotos fotos"); Pastilla("$videos videos")
             }

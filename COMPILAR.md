@@ -1,4 +1,4 @@
-# Compilar Denia
+# Compilar Remi
 
 ## 1. Crear el repositorio (una vez)
 1. En GitHub crea un repositorio **público y vacío** `Denia` en la cuenta `InvisibleTing`
@@ -19,10 +19,10 @@ La llave **nunca** se regenera: si cambia, Android no deja instalar las versione
 
 ## 3. Publicar una versión
 Lo hace Claude: sube `VERSION` en `version.properties`, crea `novedades/vX.Y.Z.md`, sube el código a `main`
-y, si «Comprobar compilación» sale en verde, sube la etiqueta `vX.Y.Z`. Eso lanza **"Publicar Denia"**,
+y, si «Comprobar compilación» sale en verde, sube la etiqueta `vX.Y.Z`. Eso lanza **"Publicar Remi"**,
 que crea el Release con los APK (`arm64-v8a`, `armeabi-v7a`, `x86_64` y `universal`).
 
-A mano también funciona: **Actions → "Publicar Denia" → Run workflow**.
+A mano también funciona: **Actions → "Publicar Remi" → Run workflow**.
 
 Cada subida a `main` ejecuta además **"Comprobar compilación"**. Si sale en rojo, abre el paso en rojo y copia el error.
 

@@ -63,11 +63,20 @@ fun SelectorFondo() {
     val opciones = FONDOS + if (FondoDenia.hayPropio(ctx) || elegido.id == FondoDenia.propio.id) listOf(FondoDenia.propio) else emptyList()
 
     LazyRow(contentPadding = PaddingValues(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "auto") {
+            // Automático: mitad «Noche» y mitad «Ángel»
+            TarjetaFondo("Automático", FondoDenia.automatico, { FondoDenia.elegirAutomatico() }) {
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                    AsyncImage(ImageRequest.Builder(ctx).data(NOCHE.res).size(300).build(), null, Modifier.weight(1f).fillMaxSize(), contentScale = ContentScale.Crop)
+                    AsyncImage(ImageRequest.Builder(ctx).data(ANGEL.res).size(300).build(), null, Modifier.weight(1f).fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+            }
+        }
         items(opciones, key = { it.id }) { f ->
             val modelo: Any = if (f.id == FondoDenia.propio.id)
                 ImageRequest.Builder(ctx).data(FondoDenia.archivoPropio(ctx)).memoryCacheKey("fondo_propio_$version").size(300).build()
             else ImageRequest.Builder(ctx).data(f.res).size(300).build()
-            TarjetaFondo(f.nombre, f.id == elegido.id, { FondoDenia.elegir(f) }) {
+            TarjetaFondo(f.nombre, !FondoDenia.automatico && f.id == elegido.id, { FondoDenia.elegir(f) }) {
                 AsyncImage(modelo, f.nombre, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
         }

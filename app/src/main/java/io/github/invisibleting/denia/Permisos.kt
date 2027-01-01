@@ -98,7 +98,7 @@ fun PantallaPermiso(alCambiar: (Acceso) -> Unit) {
         Spacer(Modifier.height(24.dp))
         Text("Tus recuerdos, en orden", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, color = Color.White)
         Spacer(Modifier.height(8.dp))
-        Text("Denia necesita ver tus fotos y videos para mostrarlos, reproducirlos y encontrar los repetidos. Nada sale de tu teléfono.",
+        Text("Remi necesita ver tus fotos y videos para mostrarlos, reproducirlos y encontrar los repetidos. Nada sale de tu teléfono.",
             style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = Color.White.copy(alpha = 0.85f))
         Spacer(Modifier.height(24.dp))
         Button(onClick = { lanzador.launch(Permisos.pedir) }) { Text("Permitir acceso") }

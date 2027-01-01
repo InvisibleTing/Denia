@@ -193,7 +193,7 @@ private fun MenuAlbum(a: Album, anclada: Boolean, bloqueada: Boolean, alCerrar: 
     val medios = remember(todos, a.id) { todos.filter { it.carpetaId == a.id } }
     val dir = remember(a) { Galeria.carpetaDe(a) }
     var dialogo by remember { mutableStateOf("") }
-    val sinAcceso = { Toast.makeText(ctx, "Da a Denia el acceso a todos los archivos para esto", Toast.LENGTH_LONG).show(); Archivos.pedirAccesoTotal(ctx) }
+    val sinAcceso = { Toast.makeText(ctx, "Da a Remi el acceso a todos los archivos para esto", Toast.LENGTH_LONG).show(); Archivos.pedirAccesoTotal(ctx) }
     val colores = ListItemDefaults.colors(containerColor = Color.Transparent)
     @Composable fun Item(t: String, icono: ImageVector, detalle: String? = null, alTocar: () -> Unit) =
         ListItem(headlineContent = { Text(t) }, supportingContent = detalle?.let { { Text(it) } }, leadingContent = { Icon(icono, null) },
@@ -221,7 +221,7 @@ private fun MenuAlbum(a: Album, anclada: Boolean, bloqueada: Boolean, alCerrar: 
                 if (!Archivos.accesoTotal(ctx) || dir == null) sinAcceso()
                 else if (Galeria.ocultarCarpeta(ctx, dir)) { Toast.makeText(ctx, "Carpeta oculta. Se puede mostrar desde Ajustes.", Toast.LENGTH_SHORT).show(); alCerrar() }
             }
-            Item("Excluir de Denia", Icons.Filled.Block, "Solo deja de verse aquí") {
+            Item("Excluir de Remi", Icons.Filled.Block, "Solo deja de verse aquí") {
                 Prefs.excluidas = Prefs.excluidas + "${a.id}\t${a.nombre}"
                 scope.launch { Galeria.cargar(ctx) }; alCerrar()
             }

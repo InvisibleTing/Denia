@@ -77,7 +77,7 @@ fun DialogoPin(titulo: String, alCancelar: () -> Unit, alAcertar: () -> Unit) {
         title = { Text(if (crear) (if (primero == null) "Crea un PIN" else "Repite el PIN") else titulo, textAlign = TextAlign.Center) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (crear && primero == null) Text("De 4 a 8 números. Lo usarás para abrir Denia y las carpetas bloqueadas.",
+                if (crear && primero == null) Text("De 4 a 8 números. Lo usarás para abrir Remi y las carpetas bloqueadas.",
                     style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 10.dp))
                 OutlinedTextField(pin, { if (it.length <= 8) pin = it.filter(Char::isDigit); error = null }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), isError = error != null,
@@ -103,7 +103,7 @@ fun DialogoPin(titulo: String, alCancelar: () -> Unit, alAcertar: () -> Unit) {
 fun PantallaBloqueo(alAbrir: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         FondoApp(Modifier.fillMaxSize())
-        DialogoPin("Denia está protegida", alCancelar = {}, alAcertar = { Seguridad.desbloqueadaSesion = true; alAbrir() })
+        DialogoPin("Remi está protegida", alCancelar = {}, alAcertar = { Seguridad.desbloqueadaSesion = true; alAbrir() })
     }
 }
 
@@ -116,8 +116,8 @@ fun DialogoDestino(titulo: String, alCancelar: () -> Unit, alElegir: (File) -> U
     var nueva by remember { mutableStateOf<String?>(null) }
     val sugeridas = remember {
         val desdeGaleria = Galeria.medios.value.mapNotNull { File(it.rutaCompleta).parentFile }.distinct()
-        val fijas = listOf("DCIM/Camera", "Pictures", "Download", "Movies", "Pictures/Denia").map { File(raiz, it) }
-        (fijas.filter { it.exists() || it.name == "Denia" } + desdeGaleria).distinctBy { it.path }.sortedBy { it.path.lowercase() }
+        val fijas = listOf("DCIM/Camera", "Pictures", "Download", "Movies", "Pictures/Remi").map { File(raiz, it) }
+        (fijas.filter { it.exists() || it.name == "Remi" } + desdeGaleria).distinctBy { it.path }.sortedBy { it.path.lowercase() }
     }
     val hijos = remember(actual) { actual?.listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") && !Archivos.esProtegida(it) }?.sortedBy { it.name.lowercase() }.orEmpty() }
     AlertDialog(onDismissRequest = alCancelar,
@@ -169,7 +169,7 @@ private fun FilaCarpeta(nombre: String, detalle: String?, alTocar: () -> Unit) {
 /** Copiar o mover fotos/videos de la galería a otra carpeta (necesita el acceso a todos los archivos). */
 fun copiarMedios(ctx: Context, medios: List<Medio>, destino: File, mover: Boolean, alTerminar: () -> Unit = {}) {
     if (!Archivos.accesoTotal(ctx)) {
-        Toast.makeText(ctx, "Para copiar y mover, da a Denia el acceso a todos los archivos", Toast.LENGTH_LONG).show()
+        Toast.makeText(ctx, "Para copiar y mover, da a Remi el acceso a todos los archivos", Toast.LENGTH_LONG).show()
         Archivos.pedirAccesoTotal(ctx); return
     }
     val archivos = medios.mapNotNull { m -> m.rutaCompleta.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() } }
