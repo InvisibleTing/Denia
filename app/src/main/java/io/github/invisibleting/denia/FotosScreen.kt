@@ -264,7 +264,9 @@ fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Un
                 },
                 abrirVisor = abrirVisor,
                 encabezadoPropio = {
-                    Column(Modifier.fillMaxWidth()) {
+                    // La cabecera se arrastra directo (además de la lista): así siempre mueve la cortina.
+                    Column(Modifier.fillMaxWidth().draggable(rememberDraggableState { d -> animacion?.cancel(); pos = (pos + d).coerceIn(arriba, abajo) },
+                        Orientation.Vertical, onDragStopped = { v -> asentar(v) })) {
                         // Asa para arrastrar
                         Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(degradadoMarca()))

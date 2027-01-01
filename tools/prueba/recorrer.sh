@@ -24,8 +24,9 @@ sleep 5
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 back; start 10; shot 02-fotos
 adb shell input tap 90 1130; sleep 5; shot 02b-visor; back
-adb shell input swipe 360 1000 360 1500 500; sleep 4; shot 02c-fondo
-adb shell input swipe 360 1400 360 300 500; sleep 4; shot 02d-arriba
+adb shell input swipe 360 840 360 1400 400; sleep 4; shot 02c-fondo
+adb shell input swipe 360 1290 360 1000 300; sleep 3; adb shell input swipe 360 1250 360 300 400; sleep 4; shot 02d-arriba
+adb shell input swipe 200 1100 200 1350 400; sleep 4; shot 02g-lista
 t "Remi" -1 4; shot 02e-panel
 t "Buscar" 0 4; adb shell input text captura; sleep 4; shot 02f-buscar; back; back
 t "Álbumes"; shot 03-albumes

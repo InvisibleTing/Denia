@@ -52,8 +52,8 @@ const val DINAMICO = "dinamico"
 
 /** Letra de Remi: Nunito (redondeada). Se baja al compilar con tools/fuentes.sh. */
 val NUNITO = FontFamily(
-    Font(R.font.nunito, FontWeight.Normal), Font(R.font.nunito, FontWeight.Medium), Font(R.font.nunito, FontWeight.SemiBold),
-    Font(R.font.nunito, FontWeight.Bold), Font(R.font.nunito, FontWeight.ExtraBold), Font(R.font.nunito, FontWeight.Black),
+    Font(R.font.nunito_regular, FontWeight.Normal), Font(R.font.nunito_medium, FontWeight.Medium), Font(R.font.nunito_semibold, FontWeight.SemiBold),
+    Font(R.font.nunito_bold, FontWeight.Bold), Font(R.font.nunito_extrabold, FontWeight.ExtraBold), Font(R.font.nunito_black, FontWeight.Black),
 )
 
 private fun TextStyle.n(peso: FontWeight? = null) = copy(fontFamily = NUNITO, fontWeight = peso ?: fontWeight)
