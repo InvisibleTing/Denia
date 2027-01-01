@@ -256,10 +256,16 @@ fun FondoVivo(modifier: Modifier = Modifier, foco: Float? = null, animado: Boole
     if (conVideo) VideoFondo(fondo.video, alto, Modifier.fillMaxSize())
     Canvas(Modifier.fillMaxSize()) {
         val dp = density
+        val inc = inclinacion?.value ?: Offset.Zero
+        val calido = fondo.id != NOCHE.id
         if (conVideo) {
-            // El Live2D ya se mueve: encima solo estrellas y plumas suaves.
-            estrellas(t, dp, intensidad * 0.6f)
-            PLUMAS.forEach { pluma(it, t, dp, intensidad * 0.8f) }
+            // El Live2D ya se mueve: encima luz que pasa, plumas en tres profundidades y destellos.
+            rayos(t, dp, intensidad * 0.7f, calido)
+            PLUMAS_LEJOS.forEach { pluma(it, t, dp, intensidad * 0.45f, inc * (6 * dp)) }
+            estrellas(t, dp, intensidad * 0.5f)
+            PLUMAS.forEach { pluma(it, t, dp, intensidad * 0.75f, inc * (14 * dp)) }
+            destellos(t, dp, intensidad)
+            PLUMAS_CERCA.forEach { pluma(it, t, dp, intensidad * 0.6f, inc * (30 * dp), cerca = true) }
             return@Canvas
         }
         if (img == null) {
@@ -271,13 +277,14 @@ fun FondoVivo(modifier: Modifier = Modifier, foco: Float? = null, animado: Boole
         val s = max(size.width / img.width, size.height / img.height) * zoom
         val dw = img.width * s
         val dh = img.height * s
-        val inc = inclinacion?.value ?: Offset.Zero
         val ox = ((size.width - dw) / 2 + inc.x * 16 * dp).coerceIn(size.width - dw, 0f)
         val oy = (size.height / 2 - alto * dh + inc.y * 16 * dp).coerceIn(size.height - dh, 0f)
         drawImage(img, dstOffset = IntOffset(ox.toInt(), oy.toInt()), dstSize = IntSize(dw.toInt() + 1, dh.toInt() + 1),
             filterQuality = FilterQuality.Medium)
         if (!animado) return@Canvas
 
+        rayos(t, dp, intensidad, calido)
+        bokeh(t, dp, intensidad, inc * (10 * dp), calido)
         estrellas(t, dp, intensidad)
         fondo.brillos.forEach { b ->
             val f = if (usarH) b.h ?: b.v else b.v
@@ -286,9 +293,62 @@ fun FondoVivo(modifier: Modifier = Modifier, foco: Float? = null, animado: Boole
         when (fondo.particulas) {
             Particulas.Burbujas -> BURBUJAS.forEach { burbuja(it, t, dp, intensidad) }
             Particulas.Chispas -> CHISPAS.forEach { chispa(it, t, dp, intensidad) }
-            Particulas.Plumas -> { PLUMAS.forEach { pluma(it, t, dp, intensidad) }; CHISPAS.take(12).forEach { chispa(it, t, dp, intensidad * 0.7f) } }
+            Particulas.Plumas -> {
+                PLUMAS_LEJOS.forEach { pluma(it, t, dp, intensidad * 0.5f, inc * (6 * dp)) }
+                PLUMAS.forEach { pluma(it, t, dp, intensidad, inc * (14 * dp)) }
+                CHISPAS.take(12).forEach { chispa(it, t, dp, intensidad * 0.7f) }
+            }
+        }
+        destellos(t, dp, intensidad)
+        if (fondo.particulas == Particulas.Plumas) PLUMAS_CERCA.forEach { pluma(it, t, dp, intensidad * 0.7f, inc * (30 * dp), cerca = true) }
+    }
+    }
+}
+
+/** Rayos de luz que entran en diagonal desde arriba y se mecen despacio. */
+private fun DrawScope.rayos(t: Float, dp: Float, intensidad: Float, calido: Boolean) {
+    val origen = Offset(size.width * 0.15f, -size.height * 0.08f)
+    val largo = size.height * 1.5f
+    val color = if (calido) Color(0xFFFFF4E0) else Color(0xFFD9C8FF)
+    RAYOS.forEach { r ->
+        val ang = r[0] + sin(t * 0.13f + r[2] * 6f) * 3.5f
+        val luz = (0.55f + 0.45f * sin(t * r[3] + r[2] * 10f)).coerceIn(0f, 1f)
+        val a = 0.16f * luz * intensidad
+        if (a < 0.005f) return@forEach
+        val ancho = r[1] * size.width
+        rotate(ang, origen) {
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, color.copy(alpha = a), Color.Transparent), origen.x - ancho / 2, origen.x + ancho / 2),
+                topLeft = Offset(origen.x - ancho / 2, origen.y), size = Size(ancho, largo))
         }
     }
+}
+
+/** Círculos de luz desenfocados que suben muy despacio (profundidad). */
+private fun DrawScope.bokeh(t: Float, dp: Float, intensidad: Float, desplazar: Offset, calido: Boolean) {
+    BOKEH.forEach { b ->
+        val ciclo = (t * b[2] + b[3]) % 1f
+        val r = b[1] * dp
+        val y = size.height * (1.1f - 1.2f * ciclo) + desplazar.y
+        val x = b[0] * size.width + sin(t * 0.2f + b[3] * 7f) * 30f * dp + desplazar.x
+        val a = (minOf(ciclo / 0.2f, (1f - ciclo) / 0.3f, 1f)).coerceIn(0f, 1f) * 0.22f * intensidad
+        if (a <= 0.005f) return@forEach
+        val col = if (b[4] > 0.5f) (if (calido) Color(0xFFFFE3F3) else Color(0xFFE2D3FF)) else Color(0xFFFFFFFF)
+        drawCircle(Brush.radialGradient(0f to col.copy(alpha = a), 0.7f to col.copy(alpha = a * 0.6f), 1f to Color.Transparent, center = Offset(x, y), radius = r),
+            radius = r, center = Offset(x, y))
+    }
+}
+
+/** ✦ que aparecen, brillan y se apagan en distintos lugares. */
+private fun DrawScope.destellos(t: Float, dp: Float, intensidad: Float) {
+    DESTELLOS.forEach { d ->
+        val ciclo = (t * d[3] + d[2]) % 1f
+        val vida = if (ciclo < 0.35f) sin(ciclo / 0.35f * Math.PI.toFloat()) else 0f
+        if (vida <= 0.01f) return@forEach
+        val c = Offset(d[0] * size.width, d[1] * size.height)
+        val r = d[4] * dp * (0.6f + 0.4f * vida)
+        rotate(ciclo * 120f, c) {
+            destello(c, r, listOf(Color.White, Color(0xFFFFD2F0), Color(0xFFD7C4FF)), vida * intensidad)
+        }
     }
 }
 
@@ -336,20 +396,30 @@ private fun VideoFondo(res: Int, foco: Float, modifier: Modifier) {
     }, modifier = modifier)
 }
 
-/** [x, tamaño, velocidad, fase, giro] */
-private val PLUMAS = Random(51).let { r -> List(9) { floatArrayOf(ladoAleatorio(r, 0.3f), 9f + r.nextFloat() * 11f, 0.016f + r.nextFloat() * 0.022f, r.nextFloat(), r.nextFloat() * 360f) } }
+/** [x, tamaño, velocidad, fase, giro] — tres profundidades: lejos (pequeñas, lentas), medio y cerca (grandes, rápidas). */
+private val PLUMAS = Random(51).let { r -> List(8) { floatArrayOf(ladoAleatorio(r, 0.3f), 9f + r.nextFloat() * 10f, 0.016f + r.nextFloat() * 0.02f, r.nextFloat(), r.nextFloat() * 360f) } }
+private val PLUMAS_LEJOS = Random(61).let { r -> List(12) { floatArrayOf(r.nextFloat(), 4f + r.nextFloat() * 4f, 0.008f + r.nextFloat() * 0.01f, r.nextFloat(), r.nextFloat() * 360f) } }
+private val PLUMAS_CERCA = Random(71).let { r -> List(3) { floatArrayOf(ladoAleatorio(r, 0f), 24f + r.nextFloat() * 12f, 0.03f + r.nextFloat() * 0.02f, r.nextFloat(), r.nextFloat() * 360f) } }
+/** [ángulo, ancho, fase, ritmo] */
+private val RAYOS = Random(81).let { r -> List(5) { floatArrayOf(-38f + it * 9f + r.nextFloat() * 4f, 0.06f + r.nextFloat() * 0.12f, r.nextFloat(), 0.15f + r.nextFloat() * 0.25f) } }
+/** [x, radio, velocidad, fase, color] */
+private val BOKEH = Random(91).let { r -> List(7) { floatArrayOf(ladoAleatorio(r, 0.2f), 18f + r.nextFloat() * 34f, 0.006f + r.nextFloat() * 0.008f, r.nextFloat(), r.nextFloat()) } }
+/** [x, y, fase, ritmo, tamaño] */
+private val DESTELLOS = Random(101).let { r -> List(9) { floatArrayOf(ladoAleatorio(r, 0.3f), 0.08f + r.nextFloat() * 0.6f, r.nextFloat(), 0.12f + r.nextFloat() * 0.18f, 7f + r.nextFloat() * 8f) } }
 
 /** Pluma blanca que cae despacio meciéndose, como las de los dibujos. */
-private fun DrawScope.pluma(p: FloatArray, t: Float, dp: Float, intensidad: Float) {
+private fun DrawScope.pluma(p: FloatArray, t: Float, dp: Float, intensidad: Float, desplazar: Offset = Offset.Zero, cerca: Boolean = false) {
     val ciclo = (t * p[2] + p[3]) % 1f
     val largo = p[1] * dp * 1.6f
-    val y = -largo + (size.height + largo * 2) * ciclo
-    val x = p[0] * size.width + sin(t * 0.55f + p[3] * 8f) * 28f * dp
+    val y = -largo + (size.height + largo * 2) * ciclo + desplazar.y
+    val x = p[0] * size.width + sin(t * 0.55f + p[3] * 8f) * 28f * dp + desplazar.x
     val a = (minOf(ciclo / 0.1f, (1f - ciclo) / 0.15f, 1f)).coerceIn(0f, 1f) * 0.85f * intensidad
     if (a <= 0.01f) return
     val c = Offset(x, y)
     val angulo = p[4] + sin(t * 0.8f + p[3] * 5f) * 35f
-    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.25f * a), Color.Transparent), c, largo * 1.3f), radius = largo * 1.3f, center = c)
+    // Las de cerca se ven «fuera de foco»: más halo y menos detalle.
+    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = (if (cerca) 0.4f else 0.25f) * a), Color.Transparent), c, largo * (if (cerca) 1.8f else 1.3f)),
+        radius = largo * (if (cerca) 1.8f else 1.3f), center = c)
     rotate(angulo, c) {
         val ancho = largo * 0.32f
         val hoja = Path().apply {

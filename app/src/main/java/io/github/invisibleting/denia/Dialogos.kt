@@ -21,10 +21,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -73,7 +73,7 @@ fun DialogoPin(titulo: String, alCancelar: () -> Unit, alAcertar: () -> Unit) {
     var primero by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(onDismissRequest = alCancelar,
-        icon = { Icon(Icons.Filled.Lock, null) },
+        icon = { Icon(Icons.Rounded.Lock, null) },
         title = { Text(if (crear) (if (primero == null) "Crea un PIN" else "Repite el PIN") else titulo, textAlign = TextAlign.Center) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -125,7 +125,7 @@ fun DialogoDestino(titulo: String, alCancelar: () -> Unit, alElegir: (File) -> U
         text = {
             Column {
                 if (actual != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { val a = actual!!; actual = if (a.path == raiz.path) null else a.parentFile }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Subir") }
+                    IconButton(onClick = { val a = actual!!; actual = if (a.path == raiz.path) null else a.parentFile }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Subir") }
                     Text(actual!!.path.removePrefix(raiz.path).ifBlank { "Memoria interna" }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 }
@@ -146,7 +146,7 @@ fun DialogoDestino(titulo: String, alCancelar: () -> Unit, alElegir: (File) -> U
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 val base = actual ?: File(raiz, "Pictures")
-                if (nueva == null) TextButton(onClick = { nueva = "" }) { Icon(Icons.Filled.CreateNewFolder, null, Modifier.size(18.dp)); Text(" Nueva") }
+                if (nueva == null) TextButton(onClick = { nueva = "" }) { Icon(Icons.Rounded.CreateNewFolder, null, Modifier.size(18.dp)); Text(" Nueva") }
                 else TextButton(enabled = nueva!!.isNotBlank(), onClick = { alElegir(File(base, nueva!!.trim())) }) { Text("Crear y usar") }
                 if (actual != null) Button(onClick = { alElegir(actual!!) }) { Text("Aquí") }
             }
@@ -158,7 +158,7 @@ fun DialogoDestino(titulo: String, alCancelar: () -> Unit, alElegir: (File) -> U
 private fun FilaCarpeta(nombre: String, detalle: String?, alTocar: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = alTocar).padding(horizontal = 6.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.Folder, null, tint = TipoArchivo.Carpeta.color)
+        Icon(Icons.Rounded.Folder, null, tint = TipoArchivo.Carpeta.color)
         Column(Modifier.padding(start = 12.dp)) {
             Text(nombre, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detalle != null) Text(detalle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

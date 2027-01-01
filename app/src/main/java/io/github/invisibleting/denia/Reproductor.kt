@@ -38,22 +38,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.Brightness6
-import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -421,7 +421,7 @@ private fun PantallaReproductor(p: ExoPlayer, carga: Int, alSalir: () -> Unit, a
         if (bloqueado) {
             AnimatedVisibility(controles, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterStart).safeDrawingPadding()) {
                 IconButton(onClick = { bloqueado = false; toques++ }, modifier = Modifier.padding(16.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))) {
-                    Icon(Icons.Filled.Lock, "Desbloquear", tint = Color.White)
+                    Icon(Icons.Rounded.Lock, "Desbloquear", tint = Color.White)
                 }
             }
             return@Box
@@ -433,28 +433,28 @@ private fun PantallaReproductor(p: ExoPlayer, carga: Int, alSalir: () -> Unit, a
                 Row(Modifier.fillMaxWidth().align(Alignment.TopCenter)
                     .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent)))
                     .safeDrawingPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = alSalir) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Salir", tint = Color.White) }
+                    IconButton(onClick = alSalir) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Salir", tint = Color.White) }
                     Text(titulo, Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BotonR(Icons.Filled.Audiotrack, "Audio") { pistas = C.TRACK_TYPE_AUDIO }
-                    BotonR(Icons.Filled.Subtitles, "Subtítulos") { pistas = C.TRACK_TYPE_TEXT }
-                    BotonR(Icons.Filled.Speed, "Velocidad") { velocidad = true }
-                    BotonR(Icons.Filled.AspectRatio, "Ajuste") {
+                    BotonR(Icons.Rounded.Audiotrack, "Audio") { pistas = C.TRACK_TYPE_AUDIO }
+                    BotonR(Icons.Rounded.Subtitles, "Subtítulos") { pistas = C.TRACK_TYPE_TEXT }
+                    BotonR(Icons.Rounded.Speed, "Velocidad") { velocidad = true }
+                    BotonR(Icons.Rounded.AspectRatio, "Ajuste") {
                         ajuste = (ajuste + 1) % 3; toques++
                         aviso = listOf("Ajustar", "Llenar", "Estirar")[ajuste]
                     }
                 }
                 // Centro
                 Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (hayAnterior) BotonR(Icons.Filled.SkipPrevious, "Anterior", 40) { p.seekToPreviousMediaItem() }
-                    BotonR(Icons.Filled.Replay10, "Atrás 10 s", 40) { p.seekBack(); toques++ }
+                    if (hayAnterior) BotonR(Icons.Rounded.SkipPrevious, "Anterior", 40) { p.seekToPreviousMediaItem() }
+                    BotonR(Icons.Rounded.Replay10, "Atrás 10 s", 40) { p.seekBack(); toques++ }
                     Box(Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.92f))
                         .clickable { if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() }; toques++ },
                         contentAlignment = Alignment.Center) {
-                        Icon(if (reproduciendo) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Reproducir o pausar",
+                        Icon(if (reproduciendo) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Reproducir o pausar",
                             tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(44.dp))
                     }
-                    BotonR(Icons.Filled.Forward10, "Adelante 10 s", 40) { p.seekForward(); toques++ }
-                    if (haySiguiente) BotonR(Icons.Filled.SkipNext, "Siguiente", 40) { p.seekToNextMediaItem() }
+                    BotonR(Icons.Rounded.Forward10, "Adelante 10 s", 40) { p.seekForward(); toques++ }
+                    if (haySiguiente) BotonR(Icons.Rounded.SkipNext, "Siguiente", 40) { p.seekToNextMediaItem() }
                 }
                 // Abajo
                 Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
@@ -475,12 +475,12 @@ private fun PantallaReproductor(p: ExoPlayer, carga: Int, alSalir: () -> Unit, a
                         Text(duracionLegible(duracion), color = Color.White, style = MaterialTheme.typography.labelMedium)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BotonR(Icons.Filled.LockOpen, "Bloquear") { bloqueado = true; toques++ }
-                        BotonR(Icons.Filled.ScreenRotation, "Girar") { alGirar(); toques++ }
+                        BotonR(Icons.Rounded.LockOpen, "Bloquear") { bloqueado = true; toques++ }
+                        BotonR(Icons.Rounded.ScreenRotation, "Girar") { alGirar(); toques++ }
                         Spacer(Modifier.weight(1f))
-                        Icon(Icons.Filled.Brightness6, null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Brightness6, null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
                         Text(" izquierda · ", color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.labelSmall)
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
                         Text(" derecha", color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.labelSmall)
                     }
                 }

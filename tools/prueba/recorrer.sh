@@ -23,7 +23,11 @@ adb shell content call --method scan_volume --uri content://media --arg external
 sleep 5
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 back; start 10; shot 02-fotos
-adb shell input tap 90 880; sleep 5; shot 02b-visor; back
+adb shell input tap 90 1130; sleep 5; shot 02b-visor; back
+adb shell input swipe 360 1000 360 1500 500; sleep 4; shot 02c-fondo
+adb shell input swipe 360 1400 360 300 500; sleep 4; shot 02d-arriba
+t "Remi" -1 4; shot 02e-panel
+t "Buscar" 0 4; adb shell input text captura; sleep 4; shot 02f-buscar; back; back
 t "Álbumes"; shot 03-albumes
 adb shell input swipe 180 600 180 600 1200; sleep 3; shot 03b-menu-album; back
 t "Archivos"; shot 04-archivos
@@ -31,7 +35,7 @@ t "Memoria interna"; shot 05-carpetas
 t "Limpieza"; shot 06-limpieza
 t "Buscar" 0 12; shot 07-repetidos
 t "Espacio y basura"; t "Analizar el almacenamiento" 0 15; shot 08-espacio
-back; t "Ajustes"; shot 09-ajustes
+back; t "Remi" -1 4; t "Ajustes"; shot 09-ajustes
 t "Cristal claro" 0 5; t "Fotos" 0 8; shot 10-claro
 adb logcat -d -b crash > salida/cierres.txt; adb logcat -d '*:E' | tail -300 > salida/errores.txt
 echo "== cierres:"; cat salida/cierres.txt | head -60

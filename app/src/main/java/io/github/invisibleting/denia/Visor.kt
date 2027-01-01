@@ -1,5 +1,7 @@
 package io.github.invisibleting.denia
 
+import androidx.compose.ui.geometry.isSpecified
+
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
@@ -42,30 +44,30 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.AddToHomeScreen
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.DriveFileRenameOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Slideshow
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.RotateRight
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Slideshow
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -216,7 +218,21 @@ fun Visor(lista: List<Medio>, inicio: Int, alCerrar: () -> Unit) {
     }
 
     val avance = 1f - (abs(bajar.value) / 900f).coerceIn(0f, 0.8f)
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = avance)).pointerInput(Unit) {}) {
+    // Al abrir, la foto crece desde la miniatura que se tocó.
+    val entrada = remember { Animatable(0f) }
+    val origen = remember { Interfaz.origen }
+    LaunchedEffect(Unit) { Interfaz.origen = androidx.compose.ui.geometry.Offset.Unspecified; entrada.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 340f)) }
+    Box(Modifier.fillMaxSize()
+        .graphicsLayer {
+            val e = entrada.value
+            alpha = (e * 1.6f).coerceIn(0f, 1f)
+            val k = 0.25f + 0.75f * e
+            scaleX = k; scaleY = k
+            transformOrigin = if (origen.isSpecified && size.width > 0f)
+                androidx.compose.ui.graphics.TransformOrigin((origen.x / size.width).coerceIn(0f, 1f), (origen.y / size.height).coerceIn(0f, 1f))
+            else androidx.compose.ui.graphics.TransformOrigin.Center
+        }
+        .background(Color.Black.copy(alpha = avance)).pointerInput(Unit) {}) {
         HorizontalPager(state = pager, userScrollEnabled = !acercado && !presentacion, beyondViewportPageCount = 1,
             key = { items[it].id }, modifier = Modifier.fillMaxSize()
                 .graphicsLayer { translationY = bajar.value; val e = 1f - (abs(bajar.value) / 3000f).coerceIn(0f, 0.2f); scaleX = e; scaleY = e }
@@ -244,7 +260,7 @@ fun Visor(lista: List<Medio>, inicio: Int, alCerrar: () -> Unit) {
             Row(Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)))
                 .statusBarsPadding().padding(6.dp, 6.dp, 6.dp, 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = alCerrar) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White) }
+                IconButton(onClick = alCerrar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver", tint = Color.White) }
                 Column(Modifier.weight(1f)) {
                     Text(actual.nombre, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (!externo) Text(fechaLarga(actual.fecha), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium, maxLines = 1)
@@ -253,29 +269,29 @@ fun Visor(lista: List<Medio>, inicio: Int, alCerrar: () -> Unit) {
                     style = MaterialTheme.typography.labelMedium, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.16f))
                         .padding(horizontal = 10.dp, vertical = 4.dp))
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Más", tint = Color.White) }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Más", tint = Color.White) }
                     DropdownMenu(menu, { menu = false }) {
                         @Composable fun Item(t: String, i: ImageVector, accion: () -> Unit) =
                             DropdownMenuItem(text = { Text(t) }, leadingIcon = { Icon(i, null) }, onClick = { menu = false; accion() })
-                        if (fotos.size > 1) Item("Presentación", Icons.Filled.Slideshow) { presentacion = true }
-                        if (!actual.esVideo && !externo) Item("Girar", Icons.Filled.RotateRight) {
+                        if (fotos.size > 1) Item("Presentación", Icons.Rounded.Slideshow) { presentacion = true }
+                        if (!actual.esVideo && !externo) Item("Girar", Icons.Rounded.RotateRight) {
                             scope.launch { if (girarFoto(ctx, actual)) giro++ }
                         }
                         if (!externo) {
-                            Item("Renombrar", Icons.Filled.DriveFileRenameOutline) { dialogo = "renombrar" }
-                            Item("Copiar a…", Icons.Filled.ContentCopy) { dialogo = "copiar" }
-                            Item("Mover a…", Icons.AutoMirrored.Filled.DriveFileMove) { dialogo = "mover" }
-                            Item("Ocultar", Icons.Filled.VisibilityOff) { dialogo = "ocultar" }
-                            Item("Crear atajo", Icons.Filled.AddToHomeScreen) { scope.launch { crearAtajo(ctx, actual) } }
+                            Item("Renombrar", Icons.Rounded.DriveFileRenameOutline) { dialogo = "renombrar" }
+                            Item("Copiar a…", Icons.Rounded.ContentCopy) { dialogo = "copiar" }
+                            Item("Mover a…", Icons.AutoMirrored.Rounded.DriveFileMove) { dialogo = "mover" }
+                            Item("Ocultar", Icons.Rounded.VisibilityOff) { dialogo = "ocultar" }
+                            Item("Crear atajo", Icons.Rounded.AddToHomeScreen) { scope.launch { crearAtajo(ctx, actual) } }
                         }
-                        if (!actual.esVideo) Item("Usar como fondo o contacto", Icons.Filled.Wallpaper) { acciones.usarComo(actual) }
-                        Item("Abrir con…", Icons.AutoMirrored.Filled.OpenInNew) { acciones.abrirCon(actual) }
+                        if (!actual.esVideo) Item("Usar como fondo o contacto", Icons.Rounded.Wallpaper) { acciones.usarComo(actual) }
+                        Item("Abrir con…", Icons.AutoMirrored.Rounded.OpenInNew) { acciones.abrirCon(actual) }
                         if (!actual.esVideo) {
-                            Item("Imprimir", Icons.Filled.Print) { imprimir(ctx, actual) }
-                            Item("Redimensionar", Icons.Filled.AspectRatio) { dialogo = "redimensionar" }
-                            Item("Mostrar en el mapa", Icons.Filled.Map) { scope.launch { mostrarEnMapa(ctx, actual) } }
+                            Item("Imprimir", Icons.Rounded.Print) { imprimir(ctx, actual) }
+                            Item("Redimensionar", Icons.Rounded.AspectRatio) { dialogo = "redimensionar" }
+                            Item("Mostrar en el mapa", Icons.Rounded.Map) { scope.launch { mostrarEnMapa(ctx, actual) } }
                         }
-                        if (!externo) Item("Borrar para siempre", Icons.Filled.DeleteForever) {
+                        if (!externo) Item("Borrar para siempre", Icons.Rounded.DeleteForever) {
                             acciones.borrarParaSiempre(listOf(actual)) { ok -> if (ok) items.removeAll { it.id == actual.id } }
                         }
                     }
@@ -288,12 +304,12 @@ fun Visor(lista: List<Medio>, inicio: Int, alCerrar: () -> Unit) {
             Row(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.45f))
                 .padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                if (!externo) AccionBarra(if (actual.favorito) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorito",
+                if (!externo) AccionBarra(if (actual.favorito) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Favorito",
                     if (actual.favorito) Color(0xFFFF7AA8) else Color.White) { acciones.favorito(listOf(actual), !actual.favorito) }
-                AccionBarra(Icons.Filled.Edit, "Editar", Color.White) { editar(ctx, actual) }
-                AccionBarra(Icons.Filled.Share, "Compartir", Color.White) { acciones.compartir(listOf(actual)) }
-                AccionBarra(Icons.Filled.Info, "Detalles", Color.White) { info = true }
-                if (!externo) AccionBarra(Icons.Filled.Delete, "Eliminar", Color.White) {
+                AccionBarra(Icons.Rounded.Edit, "Editar", Color.White) { editar(ctx, actual) }
+                AccionBarra(Icons.Rounded.Share, "Compartir", Color.White) { acciones.compartir(listOf(actual)) }
+                AccionBarra(Icons.Rounded.Info, "Detalles", Color.White) { info = true }
+                if (!externo) AccionBarra(Icons.Rounded.Delete, "Eliminar", Color.White) {
                     if (Prefs.confirmarEliminar) dialogo = "eliminar"
                     else acciones.eliminar(listOf(actual)) { ok -> if (ok) items.removeAll { it.id == actual.id } }
                 }
@@ -396,7 +412,7 @@ private fun VideoEnVisor(m: Medio, player: ExoPlayer, esActual: Boolean, ui: Boo
 
         if (!reproduciendo || !esActual) Box(Modifier.size(78.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f))
             .clickable { if (esActual) { if (player.playbackState == Player.STATE_ENDED) player.seekTo(0); player.play() } }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.PlayArrow, "Reproducir", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(46.dp))
+            Icon(Icons.Rounded.PlayArrow, "Reproducir", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(46.dp))
         }
         aviso?.let {
             Text(it, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge,
@@ -408,7 +424,7 @@ private fun VideoEnVisor(m: Medio, player: ExoPlayer, esActual: Boolean, ui: Boo
                 .clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
-                    Icon(if (reproduciendo) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Reproducir o pausar", tint = Color.White)
+                    Icon(if (reproduciendo) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Reproducir o pausar", tint = Color.White)
                 }
                 Text(duracionLegible(arrastre?.let { (it * dur).toLong() } ?: pos), color = Color.White, style = MaterialTheme.typography.labelSmall)
                 Slider(value = arrastre ?: if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f,
@@ -416,7 +432,7 @@ private fun VideoEnVisor(m: Medio, player: ExoPlayer, esActual: Boolean, ui: Boo
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     colors = SliderDefaults.colors(inactiveTrackColor = Color.White.copy(alpha = 0.3f)))
                 Text(duracionLegible(dur), color = Color.White, style = MaterialTheme.typography.labelSmall)
-                IconButton(onClick = alPantallaCompleta) { Icon(Icons.Filled.Fullscreen, "Pantalla completa", tint = Color.White) }
+                IconButton(onClick = alPantallaCompleta) { Icon(Icons.Rounded.Fullscreen, "Pantalla completa", tint = Color.White) }
             }
         }
     }

@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.Collections
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateListOf
@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -64,11 +64,11 @@ import kotlinx.coroutines.withContext
 
 /** Secciones de la barra inferior. */
 enum class Seccion(val titulo: String, val icono: ImageVector) {
-    Fotos("Fotos", Icons.Filled.PhotoLibrary),
-    Albumes("Álbumes", Icons.Filled.Collections),
-    Archivos("Archivos", Icons.Filled.FolderOpen),
-    Limpieza("Limpieza", Icons.Filled.CleaningServices),
-    Ajustes("Ajustes", Icons.Filled.Settings),
+    Fotos("Fotos", Icons.Rounded.PhotoLibrary),
+    Albumes("Álbumes", Icons.Rounded.Collections),
+    Archivos("Archivos", Icons.Rounded.FolderOpen),
+    Limpieza("Limpieza", Icons.Rounded.CleaningServices),
+    Ajustes("Ajustes", Icons.Rounded.Settings),
 }
 
 /** Pantallas que se abren encima de las secciones. */
@@ -79,6 +79,7 @@ sealed interface Capa {
     data class Editor(val archivo: java.io.File) : Capa
     data object Apps : Capa
     data object Analizador : Capa
+    data object Buscar : Capa
 }
 
 class MainActivity : ComponentActivity() {
@@ -156,15 +157,20 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
     }
     val abrirVisor: (List<Medio>, Int) -> Unit = { l, i -> capas += Capa.Ver(l, i) }
 
+    var panelRemi by remember { mutableStateOf(false) }
+    var dialogoFondo by remember { mutableStateOf(false) }
+    // «Atrás» en otra sección vuelve a Fotos antes de salir.
+    BackHandler(enabled = seccion != Seccion.Fotos && capas.isEmpty() && !panelRemi) { seccion = Seccion.Fotos }
+
     Box(Modifier.fillMaxSize()) {
-        FondoApp(Modifier.fillMaxSize())
-        // Fotos con portada dibuja detrás de la barra de estado; las demás secciones empiezan debajo.
-        val bajoLaBarra = seccion == Seccion.Fotos && Prefs.portada
+        // Fotos trae su propio fondo a pantalla completa; las demás secciones van sobre el fondo desenfocado.
+        if (seccion != Seccion.Fotos) FondoApp(Modifier.fillMaxSize())
+        val bajoLaBarra = seccion == Seccion.Fotos
         Box(Modifier.fillMaxSize().then(if (bajoLaBarra) Modifier else Modifier.statusBarsPadding())) {
             androidx.compose.animation.Crossfade(seccion, label = "seccion") { s ->
                 Box(Modifier.fillMaxSize()) {
                     when (s) {
-                        Seccion.Fotos -> PantallaFotos(abrirVisor)
+                        Seccion.Fotos -> PantallaFotos(abrirVisor) { dialogoFondo = true }
                         Seccion.Albumes -> PantallaAlbumes(abrirVisor) { capas += Capa.VerAlbum(it) }
                         Seccion.Archivos -> PantallaArchivos(abrirVisor, { capas += Capa.Editor(it) }, { capas += Capa.Apps }, { capas += Capa.Analizador })
                         Seccion.Limpieza -> PantallaLimpieza(abrirVisor, { capas += Capa.Papelera }) { capas += Capa.Analizador }
@@ -176,9 +182,24 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
         androidx.compose.animation.AnimatedVisibility(!Interfaz.seleccionando, modifier = Modifier.align(Alignment.BottomCenter),
             enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut()) {
-            BarraFlotante(Seccion.entries, seccion) { seccion = it }
+            BarraFlotante(Seccion.entries.filter { it != Seccion.Ajustes }, seccion, alRemi = { panelRemi = true }) { seccion = it }
+        }
+        PanelRemi(panelRemi, alCerrar = { panelRemi = false }) { atajo ->
+            panelRemi = false
+            when (atajo) {
+                Atajo.Buscar -> capas += Capa.Buscar
+                Atajo.Camara -> abrirCamara(ctx)
+                Atajo.Limpiar -> seccion = Seccion.Limpieza
+                Atajo.Papelera -> capas += Capa.Papelera
+                Atajo.Fondo -> dialogoFondo = true
+                Atajo.VerFondo -> { seccion = Seccion.Fotos; Cortina.pedir = 2 }
+                Atajo.Espacio -> capas += Capa.Analizador
+                Atajo.Apps -> capas += Capa.Apps
+                Atajo.Ajustes -> seccion = Seccion.Ajustes
+            }
         }
     }
+    if (dialogoFondo) DialogoFondo { dialogoFondo = false }
     // Capas encima (álbum, papelera, visor). «Atrás» cierra la de arriba.
     capas.forEachIndexed { i, c ->
         val cerrar: () -> Unit = { if (capas.size > i) capas.removeAt(capas.lastIndex) }
@@ -189,6 +210,10 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
                 PantallaAlbum(c.album, cerrar, abrirVisor)
             }
             is Capa.Papelera -> CapaVidrio { PantallaPapelera(cerrar) }
+            is Capa.Buscar -> CapaVidrio {
+                BackHandler(enabled = i == capas.lastIndex) { cerrar() }
+                PantallaBuscar(cerrar, abrirVisor)
+            }
             is Capa.Editor -> CapaVidrio { EditorTexto(c.archivo, cerrar) }
             is Capa.Apps -> CapaVidrio { Box(Modifier.navigationBarsPadding()) { PantallaApps(cerrar) } }
             is Capa.Analizador -> CapaVidrio {
@@ -207,8 +232,7 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
 
 @Composable
 private fun GrupoAjustes(titulo: String, contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Text(titulo, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 8.dp))
+    TituloEstrella(titulo, Modifier.padding(top = 4.dp))
     TarjetaVidrio(Modifier.fillMaxWidth(), contenido = contenido)
 }
 
@@ -269,7 +293,7 @@ private fun PantallaAjustes(acceso: Acceso, paleta: String, alPaleta: (String) -
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.padding(horizontal = 12.dp)) { SelectorFondo() }
             Interruptor("Fondo animado", if (FondoDenia.fallo) "No se pudo cargar el fondo en este teléfono" else "Chispas, estrellas, brillos y movimiento al inclinar", fondoAnimado) { fondoAnimado = it; Prefs.fondoAnimado = it }
-            Interruptor("Portada en Fotos", "El fondo arriba de la línea de tiempo", portada) { portada = it; Prefs.portada = it }
+            Interruptor("Empezar con el fondo a la vista", "La cortina de Fotos abre a media pantalla", portada) { portada = it; Prefs.portada = it }
             Interruptor("Animación de entrada", null, entrada) { entrada = it; Prefs.entrada = it }
         }
 

@@ -23,21 +23,21 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileRenameOutline
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -111,11 +111,11 @@ fun PantallaAlbumes(abrirVisor: (List<Medio>, Int) -> Unit, abrirAlbum: (Album) 
         item(span = { GridItemSpan(maxLineSpan) }) {
             EncabezadoVidrio("Álbumes", "${albumes.size} carpetas · ${todos.size} archivos", Modifier.padding(start = 0.dp)) {
                 Box {
-                    BotonVidrio(Icons.AutoMirrored.Filled.Sort, "Ordenar") { menuOrden = true }
+                    BotonVidrio(Icons.AutoMirrored.Rounded.Sort, "Ordenar") { menuOrden = true }
                     DropdownMenu(menuOrden, { menuOrden = false }) {
                         ORDENES.forEachIndexed { i, n ->
                             DropdownMenuItem(text = { Text(n) }, onClick = { orden = i; Prefs.ordenAlbumes = i; menuOrden = false },
-                                trailingIcon = { if (i == orden) Icon(Icons.Filled.Check, null) })
+                                trailingIcon = { if (i == orden) Icon(Icons.Rounded.Check, null) })
                         }
                     }
                 }
@@ -123,11 +123,11 @@ fun PantallaAlbumes(abrirVisor: (List<Medio>, Int) -> Unit, abrirAlbum: (Album) 
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AccesoEspecial("Favoritos", favoritos.size, Icons.Filled.Favorite, Color(0xFFFF7AA8), Modifier.weight(1f)) {
+                AccesoEspecial("Favoritos", favoritos.size, Icons.Rounded.Favorite, Color(0xFFFF7AA8), Modifier.weight(1f)) {
                     if (favoritos.isNotEmpty()) abrirAlbum(Album(ALBUM_FAVORITOS, "Favoritos", "", favoritos.first(), favoritos.size, 0, favoritos.sumOf { it.tamano }))
                     else Toast.makeText(ctx, "Marca fotos con ♥ para verlas aquí", Toast.LENGTH_SHORT).show()
                 }
-                AccesoEspecial("Videos", videos.size, Icons.Filled.PlayCircle, Color(0xFF8FA8FF), Modifier.weight(1f)) {
+                AccesoEspecial("Videos", videos.size, Icons.Rounded.PlayCircle, Color(0xFF8FA8FF), Modifier.weight(1f)) {
                     if (videos.isNotEmpty()) abrirAlbum(Album(ALBUM_VIDEOS, "Videos", "", videos.first(), videos.size, videos.size, videos.sumOf { it.tamano }))
                 }
             }
@@ -167,8 +167,8 @@ private fun TarjetaAlbum(a: Album, anclada: Boolean, bloqueada: Boolean, alTocar
         AsyncImage(Miniatura(a.portada, 512), a.nombre,
             Modifier.fillMaxSize().then(if (bloqueada) Modifier.blur(24.dp) else Modifier), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
-        if (bloqueada) Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(36.dp))
-        if (anclada) Icon(Icons.Filled.PushPin, null, tint = Color.White,
+        if (bloqueada) Icon(Icons.Rounded.Lock, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(36.dp))
+        if (anclada) Icon(Icons.Rounded.PushPin, null, tint = Color.White,
             modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).padding(5.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
             Text(a.nombre, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
@@ -208,24 +208,24 @@ private fun MenuAlbum(a: Album, anclada: Boolean, bloqueada: Boolean, alCerrar: 
                     Text("${a.cantidad} elementos · ${tamanoLegible(a.tamano)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Item(if (anclada) "Desanclar" else "Anclar arriba", if (anclada) Icons.Outlined.PushPin else Icons.Filled.PushPin) {
+            Item(if (anclada) "Desanclar" else "Anclar arriba", if (anclada) Icons.Outlined.PushPin else Icons.Rounded.PushPin) {
                 val k = a.id.toString(); Prefs.ancladas = if (anclada) Prefs.ancladas - k else Prefs.ancladas + k; alCambiar(); alCerrar()
             }
-            Item("Cambiar portada", Icons.Filled.Image) { dialogo = "portada" }
-            Item("Renombrar carpeta", Icons.Filled.DriveFileRenameOutline) { if (Archivos.accesoTotal(ctx) && dir != null) dialogo = "renombrar" else sinAcceso() }
-            Item("Copiar a…", Icons.Filled.ContentCopy) { if (dir != null) dialogo = "copiar" }
-            Item("Mover a…", Icons.AutoMirrored.Filled.DriveFileMove) { if (dir != null) dialogo = "mover" }
-            Item(if (bloqueada) "Quitar bloqueo" else "Bloquear con PIN", if (bloqueada) Icons.Filled.LockOpen else Icons.Filled.Lock,
+            Item("Cambiar portada", Icons.Rounded.Image) { dialogo = "portada" }
+            Item("Renombrar carpeta", Icons.Rounded.DriveFileRenameOutline) { if (Archivos.accesoTotal(ctx) && dir != null) dialogo = "renombrar" else sinAcceso() }
+            Item("Copiar a…", Icons.Rounded.ContentCopy) { if (dir != null) dialogo = "copiar" }
+            Item("Mover a…", Icons.AutoMirrored.Rounded.DriveFileMove) { if (dir != null) dialogo = "mover" }
+            Item(if (bloqueada) "Quitar bloqueo" else "Bloquear con PIN", if (bloqueada) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
                 if (bloqueada) null else "Pide el PIN para abrirla") { dialogo = "pin" }
-            Item("Ocultar carpeta", Icons.Filled.VisibilityOff, "La esconde de todas las galerías (.nomedia)") {
+            Item("Ocultar carpeta", Icons.Rounded.VisibilityOff, "La esconde de todas las galerías (.nomedia)") {
                 if (!Archivos.accesoTotal(ctx) || dir == null) sinAcceso()
                 else if (Galeria.ocultarCarpeta(ctx, dir)) { Toast.makeText(ctx, "Carpeta oculta. Se puede mostrar desde Ajustes.", Toast.LENGTH_SHORT).show(); alCerrar() }
             }
-            Item("Excluir de Remi", Icons.Filled.Block, "Solo deja de verse aquí") {
+            Item("Excluir de Remi", Icons.Rounded.Block, "Solo deja de verse aquí") {
                 Prefs.excluidas = Prefs.excluidas + "${a.id}\t${a.nombre}"
                 scope.launch { Galeria.cargar(ctx) }; alCerrar()
             }
-            Item("Eliminar carpeta", Icons.Filled.Delete, "${medios.size} fotos y videos") { dialogo = "eliminar" }
+            Item("Eliminar carpeta", Icons.Rounded.Delete, "${medios.size} fotos y videos") { dialogo = "eliminar" }
         }
     }
 
@@ -295,7 +295,7 @@ fun PantallaAlbum(album: Album, alVolver: () -> Unit, abrirVisor: (List<Medio>, 
         subtitulo = "${lista.size} elementos · ${tamanoLegible(lista.sumOf { it.tamano })}",
         alVolver = alVolver,
         extra = {
-            BotonVidrio(Icons.Filled.GridView, "Cambiar tamaño") { columnas = if (columnas >= 6) 2 else columnas + 1; Prefs.columnas = columnas }
+            BotonVidrio(Icons.Rounded.GridView, "Cambiar tamaño") { columnas = if (columnas >= 6) 2 else columnas + 1; Prefs.columnas = columnas }
         },
         filtros = {},
         vacio = { Text("Este álbum quedó vacío", color = MaterialTheme.colorScheme.onSurfaceVariant) },

@@ -32,15 +32,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -208,15 +208,15 @@ fun PantallaApps(alVolver: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             if (seleccion.isNotEmpty()) TopAppBar(
-                navigationIcon = { IconButton(onClick = { seleccion = emptySet() }) { Icon(Icons.Filled.Close, "Cancelar") } },
+                navigationIcon = { IconButton(onClick = { seleccion = emptySet() }) { Icon(Icons.Rounded.Close, "Cancelar") } },
                 title = { Text("${seleccion.size} apps · ${tamanoLegible(elegidas.sumOf { it.tamano })}") },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 actions = {
-                    IconButton(onClick = { Apps.respaldar(ctx, elegidas); seleccion = emptySet() }) { Icon(Icons.Filled.Archive, "Respaldar APK") }
-                    IconButton(onClick = { porDesinstalar = elegidas.map { it.paquete }; seleccion = emptySet() }) { Icon(Icons.Filled.Delete, "Desinstalar") }
+                    IconButton(onClick = { Apps.respaldar(ctx, elegidas); seleccion = emptySet() }) { Icon(Icons.Rounded.Archive, "Respaldar APK") }
+                    IconButton(onClick = { porDesinstalar = elegidas.map { it.paquete }; seleccion = emptySet() }) { Icon(Icons.Rounded.Delete, "Desinstalar") }
                 },
             ) else TopAppBar(
-                navigationIcon = { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
+                navigationIcon = { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver") } },
                 title = { Column {
                     Text("Apps", fontWeight = FontWeight.Bold)
                     apps?.let { Text("${lista.size} apps · ${tamanoLegible(lista.sumOf { it.tamano })}", style = MaterialTheme.typography.labelMedium,
@@ -224,7 +224,7 @@ fun PantallaApps(alVolver: () -> Unit) {
                 } },
             )
             OutlinedTextField(buscar, { buscar = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), singleLine = true,
-                placeholder = { Text("Buscar app") }, leadingIcon = { Icon(Icons.Filled.Search, null) }, shape = RoundedCornerShape(50))
+                placeholder = { Text("Buscar app") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, shape = RoundedCornerShape(50))
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(sistema, { sistema = !sistema }, label = { Text("Del sistema") })
                 OrdenApps.entries.forEach { o -> FilterChip(orden == o, { orden = o }, label = { Text(o.titulo) }) }
@@ -245,7 +245,7 @@ fun PantallaApps(alVolver: () -> Unit) {
                             Text("${a.version.ifBlank { "—" }} · ${tamanoLegible(a.tamano)} · ${DateFormat.format("d MMM yyyy", Date(a.actualizada))}",
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        if (seleccion.isNotEmpty()) Icon(if (marcada) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null,
+                        if (seleccion.isNotEmpty()) Icon(if (marcada) Icons.Rounded.CheckCircle else Icons.Outlined.Circle, null,
                             tint = if (marcada) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
                     }
                 }
@@ -266,16 +266,16 @@ fun PantallaApps(alVolver: () -> Unit) {
                             style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                ListItem(headlineContent = { Text("Abrir") }, leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
+                ListItem(headlineContent = { Text("Abrir") }, leadingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
                     modifier = Modifier.clickable { detalle = null; Apps.abrir(ctx, a) })
                 ListItem(headlineContent = { Text("Respaldar APK") }, supportingContent = { Text("Se guarda en Remi/Respaldos") },
-                    leadingContent = { Icon(Icons.Filled.Archive, null) }, modifier = Modifier.clickable { detalle = null; Apps.respaldar(ctx, listOf(a)) })
-                ListItem(headlineContent = { Text("Compartir APK") }, leadingContent = { Icon(Icons.Filled.Share, null) },
+                    leadingContent = { Icon(Icons.Rounded.Archive, null) }, modifier = Modifier.clickable { detalle = null; Apps.respaldar(ctx, listOf(a)) })
+                ListItem(headlineContent = { Text("Compartir APK") }, leadingContent = { Icon(Icons.Rounded.Share, null) },
                     modifier = Modifier.clickable { detalle = null; Apps.compartir(ctx, a) })
-                if (!a.sistema) ListItem(headlineContent = { Text("Desinstalar") }, leadingContent = { Icon(Icons.Filled.Delete, null) },
+                if (!a.sistema) ListItem(headlineContent = { Text("Desinstalar") }, leadingContent = { Icon(Icons.Rounded.Delete, null) },
                     modifier = Modifier.clickable { detalle = null; porDesinstalar = listOf(a.paquete) })
                 ListItem(headlineContent = { Text("Información del sistema") }, supportingContent = { Text("Permisos, almacenamiento, forzar detención") },
-                    leadingContent = { Icon(Icons.Filled.Info, null) }, modifier = Modifier.clickable { detalle = null; Apps.info(ctx, a) })
+                    leadingContent = { Icon(Icons.Rounded.Info, null) }, modifier = Modifier.clickable { detalle = null; Apps.info(ctx, a) })
             }
         }
     }

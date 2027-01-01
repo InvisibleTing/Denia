@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.rounded.Folder
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -32,16 +32,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -141,9 +141,9 @@ object Limpieza {
 }
 
 private fun Criterio.icono(): ImageVector = when (this) {
-    Criterio.Identicos -> Icons.Filled.ContentCopy
-    Criterio.Nombre -> Icons.Filled.TextFields
-    Criterio.Parecidas -> Icons.Filled.AutoAwesome
+    Criterio.Identicos -> Icons.Rounded.ContentCopy
+    Criterio.Nombre -> Icons.Rounded.TextFields
+    Criterio.Parecidas -> Icons.Rounded.AutoAwesome
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -168,7 +168,7 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
 
     Column(Modifier.fillMaxSize()) {
         EncabezadoVidrio("Limpieza", "${todos.size} archivos · ${tamanoLegible(todos.sumOf { it.tamano })}") {
-            if (grupos != null && !Limpieza.buscando) BotonVidrio(Icons.Filled.Refresh, "Buscar de nuevo") { Limpieza.buscar(ctx) }
+            if (grupos != null && !Limpieza.buscando) BotonVidrio(Icons.Rounded.Refresh, "Buscar de nuevo") { Limpieza.buscar(ctx) }
         }
         Box(Modifier.weight(1f)) {
             LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = if (elegidos.isNotEmpty()) 220.dp else 120.dp),
@@ -177,26 +177,26 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
                 item {
                     Card(Modifier.fillMaxWidth().clip(CardDefaults.shape).clickable(onClick = abrirAnalizador)) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.PieChart, null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.PieChart, null, tint = MaterialTheme.colorScheme.primary)
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                 Text("Espacio y basura", fontWeight = FontWeight.SemiBold)
                                 Text("Qué ocupa tu almacenamiento, archivos grandes, APK ya instalados, temporales y carpetas vacías",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
                         }
                     }
                 }
                 if (Build.VERSION.SDK_INT >= 30) item {
                     Card(Modifier.fillMaxWidth().clip(CardDefaults.shape).clickable(onClick = abrirPapelera)) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.RestoreFromTrash, null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.RestoreFromTrash, null, tint = MaterialTheme.colorScheme.primary)
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                 Text("Papelera", fontWeight = FontWeight.SemiBold)
                                 Text("Recupera o vacía lo eliminado (Android lo borra solo a los 30 días)",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
                         }
                     }
                 }
@@ -210,7 +210,7 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
                                 FichaVidrio("Por carpeta", Limpieza.vista == 1) { Limpieza.vista = 1; Limpieza.soloCarpeta = null }
                             }
                             Button(onClick = { confirmarTodo = true }, enabled = Operaciones.actual == null, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Filled.DeleteSweep, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                                Icon(Icons.Rounded.DeleteSweep, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                                 Text("Eliminar todas las copias sugeridas · ${sugeridosTodos.size} · ${tamanoLegible(sugeridosTodos.sumOf { it.tamano })}")
                             }
                             solo?.let { c ->
@@ -256,7 +256,7 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
                         }
                         TextButton(onClick = { Limpieza.seleccion = emptySet() }) { Text("Ninguno") }
                         Button(onClick = { acciones.eliminar(elegidos) { ok -> if (ok) acciones.aviso("Listo: ${tamanoLegible(total)} liberados") } }) {
-                            Icon(Icons.Filled.DeleteSweep, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Eliminar")
+                            Icon(Icons.Rounded.DeleteSweep, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Eliminar")
                         }
                     }
                 }
@@ -277,7 +277,7 @@ fun PantallaLimpieza(abrirVisor: (List<Medio>, Int) -> Unit, abrirPapelera: () -
 private fun TarjetaCarpetaRepetidos(nombre: String, lista: List<Medio>, alLimpiar: () -> Unit, alRevisar: () -> Unit) {
     Column(Modifier.fillMaxWidth().vidrio().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Folder, null, tint = TipoArchivo.Carpeta.color)
+            Icon(Icons.Rounded.Folder, null, tint = TipoArchivo.Carpeta.color)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(nombre, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${lista.size} copias · ${tamanoLegible(lista.sumOf { it.tamano })}", style = MaterialTheme.typography.labelMedium,
@@ -332,7 +332,7 @@ private fun TarjetaBusqueda(ctx: Context) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FichaVidrio("Todas las carpetas", Limpieza.carpetas.isEmpty()) { if (!Limpieza.buscando) Limpieza.carpetas = emptySet() }
                 FichaVidrio(if (Limpieza.carpetas.isEmpty()) "Elegir carpetas" else "${Limpieza.carpetas.size} carpetas", Limpieza.carpetas.isNotEmpty(),
-                    Icons.Filled.Folder) { if (!Limpieza.buscando) elegirCarpetas = true }
+                    Icons.Rounded.Folder) { if (!Limpieza.buscando) elegirCarpetas = true }
             }
             if (elegirCarpetas) DialogoCarpetas { elegirCarpetas = false }
             Spacer(Modifier.height(14.dp))
@@ -346,7 +346,7 @@ private fun TarjetaBusqueda(ctx: Context) {
                     OutlinedButton(onClick = { Limpieza.cancelar() }) { Text("Cancelar") }
                 }
             } else Button(onClick = { Limpieza.buscar(ctx) }, enabled = Limpieza.criterios.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Buscar")
+                Icon(Icons.Rounded.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Buscar")
             }
         }
     }
@@ -404,7 +404,7 @@ private fun TarjetaGrupo(
                                 modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(50))
                                     .background(if (borrar) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                                     .padding(horizontal = 8.dp, vertical = 2.dp))
-                            if (!borrar) Icon(Icons.Filled.CheckCircle, null, tint = Color.White,
+                            if (!borrar) Icon(Icons.Rounded.CheckCircle, null, tint = Color.White,
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(20.dp).clip(CircleShape))
                             if (m.esVideo) EtiquetaVideo(m, Modifier.align(Alignment.BottomStart).padding(5.dp))
                         }

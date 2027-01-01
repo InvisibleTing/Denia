@@ -4,7 +4,7 @@ name: Comprobar compilación
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'tools/**']
+    paths-ignore: ['**.md', 'tools/prueba/**']
   workflow_dispatch:
 
 jobs:
@@ -20,6 +20,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
+      - name: Letra Nunito
+        run: sh tools/fuentes.sh
       - name: Compilar (prueba)
         run: gradle assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4

@@ -4,6 +4,11 @@ import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -44,6 +49,24 @@ val PALETAS = listOf(
 )
 
 const val DINAMICO = "dinamico"
+
+/** Letra de Remi: Nunito (redondeada). Se baja al compilar con tools/fuentes.sh. */
+val NUNITO = FontFamily(
+    Font(R.font.nunito, FontWeight.Normal), Font(R.font.nunito, FontWeight.Medium), Font(R.font.nunito, FontWeight.SemiBold),
+    Font(R.font.nunito, FontWeight.Bold), Font(R.font.nunito, FontWeight.ExtraBold), Font(R.font.nunito, FontWeight.Black),
+)
+
+private fun TextStyle.n(peso: FontWeight? = null) = copy(fontFamily = NUNITO, fontWeight = peso ?: fontWeight)
+
+val TIPOGRAFIA = Typography().let { b ->
+    Typography(
+        displayLarge = b.displayLarge.n(FontWeight.ExtraBold), displayMedium = b.displayMedium.n(FontWeight.ExtraBold), displaySmall = b.displaySmall.n(FontWeight.ExtraBold),
+        headlineLarge = b.headlineLarge.n(FontWeight.ExtraBold), headlineMedium = b.headlineMedium.n(FontWeight.ExtraBold), headlineSmall = b.headlineSmall.n(FontWeight.Bold),
+        titleLarge = b.titleLarge.n(FontWeight.Bold), titleMedium = b.titleMedium.n(FontWeight.Bold), titleSmall = b.titleSmall.n(FontWeight.Bold),
+        bodyLarge = b.bodyLarge.n(), bodyMedium = b.bodyMedium.n(), bodySmall = b.bodySmall.n(),
+        labelLarge = b.labelLarge.n(FontWeight.SemiBold), labelMedium = b.labelMedium.n(FontWeight.SemiBold), labelSmall = b.labelSmall.n(FontWeight.SemiBold),
+    )
+}
 
 /** Colores del «cristal»: paneles translúcidos sobre el fondo desenfocado. */
 class Vidrio(val oscuro: Boolean, val relleno: Color, val rellenoFuerte: Color, val borde: Brush, val velo: Color, val texto: Color, val textoSuave: Color)
@@ -100,6 +123,6 @@ fun TemaApp(paleta: String, modo: Int, contenido: @Composable () -> Unit) {
     }
     SideEffect { FondoDenia.oscuroActual = oscuro }
         CompositionLocalProvider(LocalVidrio provides vidrio) {
-        MaterialTheme(colorScheme = esquema, content = contenido)
+        MaterialTheme(colorScheme = esquema, typography = TIPOGRAFIA, content = contenido)
     }
 }

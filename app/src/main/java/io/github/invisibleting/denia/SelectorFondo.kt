@@ -18,8 +18,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,7 +84,7 @@ fun SelectorFondo() {
             TarjetaFondo("Mi galería", false, { if (!guardando) selector.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                     if (guardando) CircularProgressIndicator(Modifier.size(28.dp))
-                    else Icon(Icons.Filled.AddPhotoAlternate, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                    else Icon(Icons.Rounded.AddPhotoAlternate, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
                 }
             }
         }
@@ -99,7 +99,7 @@ private fun TarjetaFondo(nombre: String, marcado: Boolean, alTocar: () -> Unit, 
             .border(if (marcado) 3.dp else 1.dp, if (marcado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, forma)
             .clickable(onClick = alTocar)) {
             contenido()
-            if (marcado) Icon(Icons.Filled.CheckCircle, null, tint = Color.White,
+            if (marcado) Icon(Icons.Rounded.CheckCircle, null, tint = Color.White,
                 modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp))
         }
         Text(nombre, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))

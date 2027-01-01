@@ -7,3 +7,4 @@ local.properties
 *.keystore
 SECRETOS.txt
 SIGNING_KEY.txt
+app/src/main/res/font/nunito.ttf

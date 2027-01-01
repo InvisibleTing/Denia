@@ -29,17 +29,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -69,6 +69,38 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 enum class Filtro(val titulo: String) { Todo("Todo"), Fotos("Fotos"), Videos("Videos"), Favoritos("Favoritos") }
 
@@ -82,43 +114,184 @@ fun List<Medio>.filtrar(f: Filtro) = when (f) {
 /** Estado de la interfaz compartido: la barra inferior se esconde mientras hay una selección. */
 object Interfaz {
     var seleccionando by mutableStateOf(false)
+    /** Dónde se tocó la última miniatura (en la ventana): el visor crece desde ahí. */
+    var origen by mutableStateOf(androidx.compose.ui.geometry.Offset.Unspecified)
 }
 
-/** Línea de tiempo con todas las fotos y videos, agrupados por día. */
+/** Estado de la cortina de Fotos, para que el botón de Remi y otros puedan moverla. */
+object Cortina {
+    /** 0 = arriba (solo fotos), 1 = a media pantalla, 2 = abajo (se ve todo el fondo). */
+    var pedir by mutableStateOf<Int?>(null)
+}
+
+/**
+ * Fotos: el fondo vivo ocupa toda la pantalla y las fotos van en una «cortina» de cristal.
+ * Se arrastra hacia abajo para ver a Remi completa o hacia arriba para ver solo las fotos.
+ */
 @Composable
-fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit) {
+fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Unit) {
     val todos by Galeria.medios.collectAsState()
     val cargando by Galeria.cargando.collectAsState()
     var filtro by rememberSaveable { mutableStateOf(Filtro.Todo) }
     var columnas by remember { mutableIntStateOf(Prefs.columnas) }
     val lista = remember(todos, filtro) { todos.filtrar(filtro) }
+    val recuerdos = remember(todos) { calcularRecuerdos(todos) }
+    val nFotos = remember(todos) { todos.count { !it.esVideo } }
+    val nVideos = todos.size - nFotos
     val cambiarColumnas = { columnas = if (columnas >= 6) 2 else columnas + 1; Prefs.columnas = columnas }
-    ZonaSeleccionable(
-        lista = lista,
-        columnas = columnas,
-        titulo = "Fotos",
-        subtitulo = if (todos.isEmpty()) null else "${todos.count { !it.esVideo }} fotos · ${todos.count { it.esVideo }} videos",
-        alVolver = null,
-        extra = { BotonVidrio(Icons.Filled.GridView, "Cambiar tamaño") { cambiarColumnas() } },
-        filtros = {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FichaVidrio("Todo", filtro == Filtro.Todo, Icons.Filled.PhotoLibrary) { filtro = Filtro.Todo }
-                FichaVidrio("Fotos", filtro == Filtro.Fotos) { filtro = Filtro.Fotos }
-                FichaVidrio("Videos", filtro == Filtro.Videos, Icons.Filled.PlayCircle) { filtro = Filtro.Videos }
-                FichaVidrio("Favoritos", filtro == Filtro.Favoritos, Icons.Filled.Favorite) { filtro = Filtro.Favoritos }
+    val scope = rememberCoroutineScope()
+    val dens = LocalDensity.current
+    val oscuro = LocalVidrio.current.oscuro
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val altoTotal = constraints.maxHeight.toFloat()
+        val anchoTotal = constraints.maxWidth
+        val arriba = WindowInsets.statusBars.getTop(dens).toFloat()
+        val medio = altoTotal * 0.47f
+        val abajo = altoTotal - with(dens) { 200.dp.toPx() }
+        val anclas = remember(altoTotal) { listOf(arriba, medio, abajo) }
+        var pos by remember(altoTotal) { mutableFloatStateOf(if (Prefs.portada) medio else arriba) }
+        var animacion by remember { mutableStateOf<Job?>(null) }
+
+        fun irA(destino: Float, velocidad: Float = 0f) {
+            animacion?.cancel()
+            animacion = scope.launch {
+                animate(pos, destino, velocidad, spring(dampingRatio = 0.82f, stiffness = 320f)) { v, _ -> pos = v }
             }
-        },
-        vacio = {
-            if (cargando) CircularProgressIndicator()
-            else Text(if (filtro == Filtro.Todo) "No hay fotos ni videos todavía" else "Nada en «${filtro.titulo}»",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        },
-        abrirVisor = abrirVisor,
-        portada = if (!Prefs.portada) null else ({
-            PortadaFotos(todos.count { !it.esVideo }, todos.count { it.esVideo }) { cambiarColumnas() }
-        }),
-    )
+        }
+        fun asentar(vel: Float) {
+            val destino = when {
+                vel < -900f -> anclas.lastOrNull { it < pos - 1f } ?: arriba
+                vel > 900f -> anclas.firstOrNull { it > pos + 1f } ?: abajo
+                else -> anclas.minBy { kotlin.math.abs(it - pos) }
+            }
+            irA(destino, vel)
+        }
+        val conexion = remember(anclas) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y < 0 && pos > arriba) {       // el dedo sube: primero sube la cortina
+                        animacion?.cancel()
+                        val nuevo = (pos + available.y).coerceAtLeast(arriba)
+                        val usado = nuevo - pos
+                        pos = nuevo
+                        return Offset(0f, usado)
+                    }
+                    return Offset.Zero
+                }
+                @Suppress("DEPRECATION")
+                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y > 0 && source == NestedScrollSource.Drag) {   // la lista ya está arriba: baja la cortina
+                        animacion?.cancel()
+                        val nuevo = (pos + available.y).coerceAtMost(abajo)
+                        val usado = nuevo - pos
+                        pos = nuevo
+                        return Offset(0f, usado)
+                    }
+                    return Offset.Zero
+                }
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (pos > arriba + 0.5f && anclas.none { kotlin.math.abs(it - pos) < 0.5f }) { asentar(available.y); return available }
+                    if (pos > arriba + 0.5f && available.y < 0) { asentar(available.y); return available }
+                    return Velocity.Zero
+                }
+            }
+        }
+        // Al seleccionar, la cortina sube para que se vea la barra de acciones.
+        LaunchedEffect(Interfaz.seleccionando) { if (Interfaz.seleccionando) irA(arriba) }
+        LaunchedEffect(Cortina.pedir) { Cortina.pedir?.let { irA(anclas[it]); Cortina.pedir = null } }
+
+        // 1) El fondo, a pantalla completa y nítido.
+        FondoVivo(Modifier.fillMaxSize(), intensidad = 1f)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.28f), 0.18f to Color.Transparent,
+            0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f))))
+
+        // 2) Saludo sobre el fondo: sigue a la cortina y se desvanece al subirla.
+        val sombra = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 14f)
+        Column(Modifier
+            .layout { m, c ->
+                val pl = m.measure(c.copy(minHeight = 0))
+                layout(c.maxWidth, c.maxHeight) { pl.placeRelative(0, (pos - pl.height - 14.dp.toPx()).roundToInt()) }
+            }
+            .graphicsLayer { alpha = ((pos - arriba) / (medio - arriba) * 1.4f - 0.4f).coerceIn(0f, 1f) }
+            .padding(start = 24.dp)) {
+            Text(saludo(), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.titleSmall.copy(shadow = sombra))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(androidx.compose.ui.res.stringResource(R.string.app_name), color = Color.White, fontSize = 50.sp,
+                    style = MaterialTheme.typography.displaySmall.copy(shadow = sombra, fontWeight = FontWeight.Black))
+                Destello(Modifier.padding(start = 6.dp, bottom = 22.dp), tam = 20.dp, gira = true, colores = listOf(Color.White, Color(0xFFFFC6EC)))
+            }
+        }
+        Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp)
+            .graphicsLayer { alpha = ((pos - arriba) / (medio - arriba)).coerceIn(0f, 1f) },
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonVidrio(Icons.Rounded.Wallpaper, "Cambiar fondo", color = Color.White) { cambiarFondo() }
+            BotonVidrio(if (pos > (medio + abajo) / 2) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                "Ver el fondo", color = Color.White) { irA(if (pos > (medio + abajo) / 2) medio else abajo) }
+        }
+
+        // 3) La cortina de cristal con las fotos.
+        val altoCortina = with(dens) { (altoTotal - arriba).toDp() }
+        Box(Modifier
+            .offset { IntOffset(0, pos.roundToInt()) }
+            .fillMaxWidth().height(altoCortina)
+            .shadow(24.dp, RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp), ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+            .nestedScroll(conexion)
+            .draggable(rememberDraggableState { d -> animacion?.cancel(); pos = (pos + d).coerceIn(arriba, abajo) }, Orientation.Vertical,
+                onDragStopped = { v -> asentar(v) })) {
+            // Cristal esmerilado: la versión borrosa del fondo, alineada con la pantalla.
+            Box(Modifier.fillMaxSize().layout { m, c ->
+                val pl = m.measure(Constraints.fixed(anchoTotal, altoTotal.roundToInt()))
+                layout(c.maxWidth, c.maxHeight) { pl.place(0, -pos.roundToInt()) }
+            }) { FondoApp(Modifier.fillMaxSize()) }
+            Box(Modifier.fillMaxSize().background(if (oscuro) Color(0x59100C22) else Color(0x80FFFFFF)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent))))
+
+            ZonaSeleccionable(
+                lista = lista,
+                columnas = columnas,
+                titulo = "Fotos",
+                subtitulo = null,
+                alVolver = null,
+                extra = {},
+                filtros = {},
+                vacio = {
+                    if (cargando) CargaEstrella()
+                    else Text(if (filtro == Filtro.Todo) "No hay fotos ni videos todavía" else "Nada en «${filtro.titulo}»",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                abrirVisor = abrirVisor,
+                encabezadoPropio = {
+                    Column(Modifier.fillMaxWidth()) {
+                        // Asa para arrastrar
+                        Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(degradadoMarca()))
+                        }
+                        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Tu galería", style = MaterialTheme.typography.headlineSmall.copy(brush = degradadoMarca(), fontWeight = FontWeight.ExtraBold))
+                                    Destello(Modifier.padding(start = 6.dp, bottom = 10.dp), tam = 12.dp, gira = true)
+                                }
+                                if (todos.isNotEmpty()) Text("$nFotos fotos · $nVideos videos", style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            BotonVidrio(Icons.Rounded.GridView, "Cambiar tamaño") { cambiarColumnas() }
+                        }
+                        if (filtro == Filtro.Todo && recuerdos.isNotEmpty()) FilaRecuerdos(recuerdos, abrirVisor)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FichaVidrio("Todo", filtro == Filtro.Todo, Icons.Rounded.PhotoLibrary) { filtro = Filtro.Todo }
+                            FichaVidrio("Fotos", filtro == Filtro.Fotos, Icons.Rounded.Image) { filtro = Filtro.Fotos }
+                            FichaVidrio("Videos", filtro == Filtro.Videos, Icons.Rounded.PlayCircle) { filtro = Filtro.Videos }
+                            FichaVidrio("Favoritos", filtro == Filtro.Favoritos, Icons.Rounded.Favorite) { filtro = Filtro.Favoritos }
+                        }
+                    }
+                },
+            )
+        }
+    }
 }
 
 private fun saludo(): String = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
@@ -127,29 +300,71 @@ private fun saludo(): String = when (java.util.Calendar.getInstance().get(java.u
     else -> "Buenas noches"
 }
 
-/** Portada de la línea de tiempo: el fondo vivo con el nombre y el resumen encima. Se va al bajar. */
+/** Un recuerdo del carrusel: «Hace 1 año», «Este mes», «Favoritos»… */
+class Recuerdo(val titulo: String, val detalle: String, val medios: List<Medio>)
+
+private val ES_REC = java.util.Locale("es")
+
+/** Arma los recuerdos: un día como hoy en años pasados, lo reciente, los favoritos y un mes al azar (cambia cada día). */
+fun calcularRecuerdos(todos: List<Medio>): List<Recuerdo> {
+    if (todos.isEmpty()) return emptyList()
+    val out = ArrayList<Recuerdo>()
+    val hoy = java.util.Calendar.getInstance()
+    val anio = hoy.get(java.util.Calendar.YEAR)
+    val c = java.util.Calendar.getInstance()
+    // Un día como hoy (±3 días) en años anteriores
+    val porAnio = HashMap<Int, MutableList<Medio>>()
+    for (m in todos) {
+        if (m.fecha <= 0) continue
+        c.timeInMillis = m.fecha
+        val a = c.get(java.util.Calendar.YEAR)
+        if (a >= anio) continue
+        c.set(java.util.Calendar.YEAR, anio)
+        val dif = kotlin.math.abs(c.get(java.util.Calendar.DAY_OF_YEAR) - hoy.get(java.util.Calendar.DAY_OF_YEAR))
+        if (dif <= 3 || dif >= 362) porAnio.getOrPut(a) { ArrayList() } += m
+    }
+    porAnio.keys.sortedDescending().forEach { a ->
+        val n = anio - a
+        out += Recuerdo(if (n == 1) "Hace 1 año" else "Hace $n años", "Un día como hoy · $a", porAnio[a]!!)
+    }
+    val mes = System.currentTimeMillis() - 30L * 24 * 3600 * 1000
+    todos.filter { it.fecha >= mes }.takeIf { it.size >= 4 }?.let { out += Recuerdo("Este mes", "${it.size} recuerdos", it) }
+    todos.filter { it.favorito }.takeIf { it.isNotEmpty() }?.let { out += Recuerdo("Favoritos", "${it.size} guardados", it) }
+    // Un mes al azar del pasado (el mismo durante todo el día)
+    val meses = todos.filter { it.fecha in 1 until mes }.groupBy { c.timeInMillis = it.fecha; c.get(java.util.Calendar.YEAR) * 12 + c.get(java.util.Calendar.MONTH) }
+        .filterValues { it.size >= 6 }
+    if (meses.isNotEmpty()) {
+        val clave = meses.keys.sorted()[kotlin.random.Random(anio * 1000 + hoy.get(java.util.Calendar.DAY_OF_YEAR)).nextInt(meses.size)]
+        val l = meses[clave]!!
+        c.timeInMillis = l.first().fecha
+        val nombre = java.text.SimpleDateFormat("MMMM yyyy", ES_REC).format(c.time).replaceFirstChar { it.uppercase() }
+        out += Recuerdo(nombre, "Vuelve a ese mes", l)
+    }
+    return out
+}
+
+/** Carrusel de recuerdos: tarjetas altas que entran escalonadas. */
 @Composable
-private fun PortadaFotos(fotos: Int, videos: Int, alCambiarColumnas: () -> Unit) {
-    val sombra = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 14f)
-    Box(Modifier.fillMaxWidth().height(340.dp).padding(bottom = 4.dp)) {
-        FondoVivo(Modifier.fillMaxSize().clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)))
-        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)).background(Brush.verticalGradient(
-            0f to Color.Black.copy(alpha = 0.35f), 0.3f to Color.Transparent, 0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))))
-        BotonVidrio(Icons.Filled.GridView, "Cambiar tamaño", Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp), color = Color.White) { alCambiarColumnas() }
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 24.dp)) {
-            Text(saludo(), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge.copy(shadow = sombra))
-            Text(androidx.compose.ui.res.stringResource(R.string.app_name), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 44.sp, style = MaterialTheme.typography.displaySmall.copy(shadow = sombra))
-            if (fotos + videos > 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pastilla("$fotos fotos"); Pastilla("$videos videos")
+private fun FilaRecuerdos(recuerdos: List<Recuerdo>, abrirVisor: (List<Medio>, Int) -> Unit) {
+    TituloEstrella("Recuerdos", Modifier.padding(start = 14.dp))
+    LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        itemsIndexed(recuerdos, key = { _, r -> r.titulo }) { i, r ->
+            val entrada = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { delay(70L * i); entrada.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 260f)) }
+            val portada = remember(r) { r.medios.firstOrNull { !it.esVideo } ?: r.medios.first() }
+            Box(Modifier.graphicsLayer { alpha = entrada.value.coerceIn(0f, 1f); translationY = (1f - entrada.value) * 60f }
+                .size(122.dp, 168.dp).tocable { abrirVisor(r.medios, 0) }
+                .clip(RoundedCornerShape(26.dp)).border(1.dp, LocalVidrio.current.borde, RoundedCornerShape(26.dp))) {
+                AsyncImage(Miniatura(portada, 384), r.titulo, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
+                Destello(Modifier.align(Alignment.TopStart).padding(10.dp), tam = 14.dp, colores = listOf(Color.White, Color(0xFFFFC6EC)))
+                Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+                    Text(r.titulo, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                    Text(r.detalle, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1)
+                }
             }
         }
     }
-}
-
-@Composable
-private fun Pastilla(t: String) {
-    Text(t, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 10.dp, vertical = 4.dp))
 }
 
 /**
@@ -168,7 +383,7 @@ fun ZonaSeleccionable(
     vacio: @Composable () -> Unit,
     abrirVisor: (List<Medio>, Int) -> Unit,
     agrupar: Boolean = true,
-    portada: (@Composable () -> Unit)? = null,
+    encabezadoPropio: (@Composable () -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val acciones = rememberAcciones()
@@ -186,12 +401,14 @@ fun ZonaSeleccionable(
 
     val encabezado: @Composable () -> Unit = {
         Column {
-            if (portada != null) portada()
-            else EncabezadoVidrio(titulo, subtitulo) {
-                if (alVolver != null) BotonVidrio(Icons.AutoMirrored.Filled.ArrowBack, "Volver", Modifier.padding(end = 8.dp)) { alVolver() }
-                extra()
+            if (encabezadoPropio != null) encabezadoPropio()
+            else {
+                EncabezadoVidrio(titulo, subtitulo) {
+                    if (alVolver != null) BotonVidrio(Icons.AutoMirrored.Rounded.ArrowBack, "Volver", Modifier.padding(end = 8.dp)) { alVolver() }
+                    extra()
+                }
+                filtros()
             }
-            filtros()
         }
     }
 
@@ -216,28 +433,21 @@ fun ZonaSeleccionable(
             alSeleccionarGrupo = { g -> seleccion = if (seleccion.containsAll(g)) seleccion - g.toSet() else seleccion + g },
         )
 
-        // Con portada, la barra de estado se cubre al bajar para que las fotos no queden debajo de la hora.
-        if (portada != null) {
-            val cubrir by remember { derivedStateOf { estado.firstVisibleItemIndex > 0 } }
-            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(if (cubrir) (if (LocalVidrio.current.oscuro) Color(0xE6120F22) else Color(0xE6FFFFFF)) else Color.Transparent))
-        }
-
         // Selección: cabecera arriba y acciones abajo, de cristal.
         AnimatedVisibility(seleccion.isNotEmpty(), enter = fadeIn() + slideInVertically { -it }, exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter)) {
-            Row(Modifier.then(if (portada != null) Modifier.statusBarsPadding() else Modifier).padding(12.dp).fillMaxWidth()
+            Row(Modifier.padding(12.dp).fillMaxWidth()
                 .vidrio(RoundedCornerShape(26.dp), fuerte = true)
                 .background(if (LocalVidrio.current.oscuro) Color(0xCC15122A) else Color(0xCCFFFFFF))
                 .padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable { seleccion = emptySet() }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, "Cancelar") }
+                Box(Modifier.size(44.dp).clip(CircleShape).clickable { seleccion = emptySet() }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Cancelar") }
                 Column(Modifier.weight(1f).padding(start = 4.dp)) {
                     Text("${seleccion.size} elegidos", fontWeight = FontWeight.SemiBold)
                     Text(tamanoLegible(lista.filter { it.id in seleccion }.sumOf { it.tamano }), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { seleccion = if (seleccion.size == lista.size) emptySet() else ids }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.SelectAll, "Elegir todo")
+                    Icon(Icons.Rounded.SelectAll, "Elegir todo")
                 }
             }
         }
@@ -246,11 +456,11 @@ fun ZonaSeleccionable(
             Row(Modifier.navigationBarsPadding().padding(14.dp).fillMaxWidth().vidrio(RoundedCornerShape(30.dp), fuerte = true)
                 .background(if (LocalVidrio.current.oscuro) Color(0xCC15122A) else Color(0xCCFFFFFF)).padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly) {
-                AccionBarra(Icons.Filled.Share, "Compartir") { acciones.compartir(elegidos()) }
-                AccionBarra(Icons.Filled.Favorite, "Favorito") { val e = elegidos(); acciones.favorito(e, !e.all { it.favorito }) { seleccion = emptySet() } }
-                AccionBarra(Icons.Filled.ContentCopy, "Copiar") { destino = false }
-                AccionBarra(Icons.AutoMirrored.Filled.DriveFileMove, "Mover") { destino = true }
-                AccionBarra(Icons.Filled.Delete, "Eliminar") {
+                AccionBarra(Icons.Rounded.Share, "Compartir") { acciones.compartir(elegidos()) }
+                AccionBarra(Icons.Rounded.Favorite, "Favorito") { val e = elegidos(); acciones.favorito(e, !e.all { it.favorito }) { seleccion = emptySet() } }
+                AccionBarra(Icons.Rounded.ContentCopy, "Copiar") { destino = false }
+                AccionBarra(Icons.AutoMirrored.Rounded.DriveFileMove, "Mover") { destino = true }
+                AccionBarra(Icons.Rounded.Delete, "Eliminar") {
                     if (Prefs.confirmarEliminar) confirmar = true else acciones.eliminar(elegidos()) { if (it) seleccion = emptySet() }
                 }
             }

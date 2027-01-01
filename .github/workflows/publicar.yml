@@ -53,6 +53,8 @@ jobs:
         with:
           gradle-version: 8.9
 
+      - name: Letra Nunito
+        run: sh tools/fuentes.sh
       - name: Compilar APK firmados
         env:
           KEY_ALIAS: ${{ secrets.ALIAS }}

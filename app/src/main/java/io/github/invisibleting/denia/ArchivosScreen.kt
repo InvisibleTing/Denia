@@ -40,36 +40,36 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SdStorage
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SdStorage
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -188,15 +188,15 @@ private fun FilaPestanas() {
                 .background(if (sel) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else LocalVidrio.current.relleno)
                 .clickable { Explorador.activa = i }.padding(start = 12.dp, end = if (Explorador.pestanas.size > 1) 6.dp else 12.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (t.ruta == null && t.categoria == null) Icons.Filled.Home else Icons.Filled.Folder, null, Modifier.size(16.dp),
+                Icon(if (t.ruta == null && t.categoria == null) Icons.Rounded.Home else Icons.Rounded.Folder, null, Modifier.size(16.dp),
                     tint = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(t.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(start = 6.dp).widthIn(max = 120.dp))
-                if (Explorador.pestanas.size > 1) Icon(Icons.Filled.Close, "Cerrar pestaña",
+                if (Explorador.pestanas.size > 1) Icon(Icons.Rounded.Close, "Cerrar pestaña",
                     Modifier.padding(start = 4.dp).size(20.dp).clip(CircleShape).clickable { Explorador.cerrar(i) }.padding(3.dp))
             }
         }
-        BotonVidrio(Icons.Filled.Add, "Nueva pestaña", tam = 36.dp) { Explorador.nueva() }
+        BotonVidrio(Icons.Rounded.Add, "Nueva pestaña", tam = 36.dp) { Explorador.nueva() }
     }
 }
 
@@ -246,14 +246,14 @@ private fun InicioArchivos(p: Pestana, abrirApps: () -> Unit, abrirAnalizador: (
     val raiz = Environment.getExternalStorageDirectory()
     val accesos = remember {
         listOf(
-            AccesoRapido("Descargas", Icons.Filled.Download, File(raiz, Environment.DIRECTORY_DOWNLOADS)),
-            AccesoRapido("Cámara", Icons.Filled.PhotoCamera, File(raiz, "DCIM")),
-            AccesoRapido("Imágenes", Icons.Filled.Image, File(raiz, Environment.DIRECTORY_PICTURES)),
-            AccesoRapido("Documentos", Icons.Filled.Description, File(raiz, Environment.DIRECTORY_DOCUMENTS)),
-            AccesoRapido("Música", Icons.Filled.MusicNote, File(raiz, Environment.DIRECTORY_MUSIC)),
-            AccesoRapido("Películas", Icons.Filled.Movie, File(raiz, Environment.DIRECTORY_MOVIES)),
-            AccesoRapido("WhatsApp", Icons.Filled.Folder, File(raiz, "Android/media/com.whatsapp/WhatsApp/Media")),
-            AccesoRapido("Respaldos", Icons.Filled.Folder, File(raiz, "Remi/Respaldos")),
+            AccesoRapido("Descargas", Icons.Rounded.Download, File(raiz, Environment.DIRECTORY_DOWNLOADS)),
+            AccesoRapido("Cámara", Icons.Rounded.PhotoCamera, File(raiz, "DCIM")),
+            AccesoRapido("Imágenes", Icons.Rounded.Image, File(raiz, Environment.DIRECTORY_PICTURES)),
+            AccesoRapido("Documentos", Icons.Rounded.Description, File(raiz, Environment.DIRECTORY_DOCUMENTS)),
+            AccesoRapido("Música", Icons.Rounded.MusicNote, File(raiz, Environment.DIRECTORY_MUSIC)),
+            AccesoRapido("Películas", Icons.Rounded.Movie, File(raiz, Environment.DIRECTORY_MOVIES)),
+            AccesoRapido("WhatsApp", Icons.Rounded.Folder, File(raiz, "Android/media/com.whatsapp/WhatsApp/Media")),
+            AccesoRapido("Respaldos", Icons.Rounded.Folder, File(raiz, "Remi/Respaldos")),
         ).filter { it.ruta.exists() }
     }
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -262,7 +262,9 @@ private fun InicioArchivos(p: Pestana, abrirApps: () -> Unit, abrirAnalizador: (
             val primario = MaterialTheme.colorScheme.primary
             val acento = MaterialTheme.colorScheme.tertiary
             val pista = MaterialTheme.colorScheme.outlineVariant
-            Row(Modifier.fillMaxWidth().vidrio(RoundedCornerShape(28.dp)).clickable { p.irA(a.raiz) }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().tocable { p.irA(a.raiz) }.vidrio(RoundedCornerShape(28.dp))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(primario.copy(alpha = 0.16f), acento.copy(alpha = 0.10f), androidx.compose.ui.graphics.Color.Transparent)))
+                .padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 val f = if (a.total > 0) a.usado.toFloat() / a.total else 0f
                 Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -271,25 +273,28 @@ private fun InicioArchivos(p: Pestana, abrirApps: () -> Unit, abrirAnalizador: (
                         drawArc(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(primario, acento, primario)), -90f, 360f * f, false,
                             style = androidx.compose.ui.graphics.drawscope.Stroke(grosor, cap = androidx.compose.ui.graphics.StrokeCap.Round))
                     }
-                    Text("${(f * 100).toInt()}%", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Destello(tam = 12.dp, gira = true)
+                        Text("${(f * 100).toInt()}%", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                    }
                 }
                 Column(Modifier.weight(1f).padding(start = 18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (a.extraible) Icons.Filled.SdStorage else Icons.Filled.Smartphone, null, tint = primario, modifier = Modifier.size(18.dp))
+                        Icon(if (a.extraible) Icons.Rounded.SdStorage else Icons.Rounded.Smartphone, null, tint = primario, modifier = Modifier.size(18.dp))
                         Text(a.nombre, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp))
                     }
                     Text("${tamanoLegible(a.usado)} de ${tamanoLegible(a.total)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                     Text("${tamanoLegible(a.libre)} libres", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
             }
         }
         item {
             Titulo("Accesos rápidos")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                accesos.chunked(4).forEach { fila ->
+                accesos.chunked(4).forEachIndexed { nf, fila ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        fila.forEach { a -> BotonCuadro(a.nombre, a.icono, Modifier.weight(1f)) { p.irA(a.ruta) } }
+                        fila.forEachIndexed { nc, a -> BotonCuadro(a.nombre, a.icono, Modifier.weight(1f), COLORES_ACCESO[(nf * 4 + nc) % COLORES_ACCESO.size]) { p.irA(a.ruta) } }
                         repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -305,23 +310,23 @@ private fun InicioArchivos(p: Pestana, abrirApps: () -> Unit, abrirAnalizador: (
         }
         item {
             Titulo("Herramientas")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BotonCuadro("Apps", Icons.Filled.Apps, Modifier.weight(1f)) { abrirApps() }
-                BotonCuadro("Espacio y basura", Icons.Filled.PieChart, Modifier.weight(1f)) { abrirAnalizador() }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TarjetaHerramienta("Apps", "Respaldar y desinstalar", Icons.Rounded.Apps, androidx.compose.ui.graphics.Color(0xFF6FCF97), Modifier.weight(1f)) { abrirApps() }
+                TarjetaHerramienta("Espacio", "Qué ocupa y qué sobra", Icons.Rounded.PieChart, androidx.compose.ui.graphics.Color(0xFF6C9BF0), Modifier.weight(1f)) { abrirAnalizador() }
             }
         }
         if (Archivos.favoritos.isNotEmpty()) {
             item { Titulo("Favoritos") }
             items(Archivos.favoritos, key = { "fav:$it" }) { ruta ->
                 val f = File(ruta)
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { if (f.isDirectory) p.irA(f) else p.irA(f.parentFile) }
+                Row(Modifier.fillMaxWidth().tocable { if (f.isDirectory) p.irA(f) else p.irA(f.parentFile) }.vidrio(RoundedCornerShape(18.dp))
                     .padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Star, null, tint = MaterialTheme.colorScheme.tertiary)
+                    Icon(Icons.Rounded.Star, null, tint = MaterialTheme.colorScheme.tertiary)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(f.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(ruta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
                 }
             }
         }
@@ -329,19 +334,39 @@ private fun InicioArchivos(p: Pestana, abrirApps: () -> Unit, abrirAnalizador: (
 }
 
 @Composable
-private fun Titulo(t: String) {
-    Text(t, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp))
+private fun Titulo(t: String) = TituloEstrella(t)
+
+private val COLORES_ACCESO = listOf(0xFFE86FB5, 0xFF9B6BE8, 0xFF4FC3C7, 0xFFF0A24B, 0xFFF08A6C, 0xFF6C9BF0, 0xFF5FCB7D, 0xFFB57BEA)
+    .map { androidx.compose.ui.graphics.Color(it) }
+
+/** Ícono en «cuadro redondeado» con degradado del color y brillo arriba. */
+@Composable
+private fun IconoDegradado(icono: ImageVector, color: androidx.compose.ui.graphics.Color, tam: androidx.compose.ui.unit.Dp = 44.dp) {
+    Box(Modifier.size(tam).clip(RoundedCornerShape(tam * 0.36f))
+        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(color, color.copy(red = color.red * 0.7f, green = color.green * 0.75f))))
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.Color.White.copy(alpha = 0.3f), 0.5f to androidx.compose.ui.graphics.Color.Transparent)),
+        contentAlignment = Alignment.Center) {
+        Icon(icono, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(tam * 0.52f))
+    }
 }
 
 @Composable
 private fun BotonCuadro(texto: String, icono: ImageVector, modifier: Modifier, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary, alTocar: () -> Unit) {
-    Column(modifier.vidrio(RoundedCornerShape(22.dp)).clickable(onClick = alTocar)
+    Column(modifier.tocable(alTocar = alTocar).vidrio(RoundedCornerShape(24.dp))
         .padding(vertical = 14.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            Icon(icono, null, tint = color)
-        }
-        Text(texto, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        IconoDegradado(icono, color)
+        Text(texto, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun TarjetaHerramienta(titulo: String, detalle: String, icono: ImageVector, color: androidx.compose.ui.graphics.Color, modifier: Modifier, alTocar: () -> Unit) {
+    Column(modifier.tocable(alTocar = alTocar).vidrio(RoundedCornerShape(26.dp))
+        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(color.copy(alpha = 0.22f), androidx.compose.ui.graphics.Color.Transparent)))
+        .padding(16.dp)) {
+        IconoDegradado(icono, color, 40.dp)
+        Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp))
+        Text(detalle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
     }
 }
 
@@ -416,16 +441,16 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
         // Barra superior
         if (seleccion.isNotEmpty()) TopAppBar(
             windowInsets = WindowInsets(0, 0, 0, 0),
-            navigationIcon = { IconButton(onClick = { seleccion = emptySet() }) { Icon(Icons.Filled.Close, "Cancelar") } },
+            navigationIcon = { IconButton(onClick = { seleccion = emptySet() }) { Icon(Icons.Rounded.Close, "Cancelar") } },
             title = { Text("${seleccion.size}", fontWeight = FontWeight.SemiBold) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
             actions = {
-                IconButton(onClick = { Portapapeles.archivos = elegidos(); Portapapeles.cortar = false; seleccion = emptySet(); aviso(ctx, "Copiado: elige la carpeta y pega") }) { Icon(Icons.Filled.ContentCopy, "Copiar") }
-                IconButton(onClick = { Portapapeles.archivos = elegidos(); Portapapeles.cortar = true; seleccion = emptySet(); aviso(ctx, "Cortado: elige la carpeta y pega") }) { Icon(Icons.Filled.ContentCut, "Cortar") }
-                IconButton(onClick = { compartirArchivos(ctx, elegidos()) }) { Icon(Icons.Filled.Share, "Compartir") }
-                IconButton(onClick = { dialogo = Dialogo.Borrar(elegidos()) }) { Icon(Icons.Filled.Delete, "Eliminar") }
+                IconButton(onClick = { Portapapeles.archivos = elegidos(); Portapapeles.cortar = false; seleccion = emptySet(); aviso(ctx, "Copiado: elige la carpeta y pega") }) { Icon(Icons.Rounded.ContentCopy, "Copiar") }
+                IconButton(onClick = { Portapapeles.archivos = elegidos(); Portapapeles.cortar = true; seleccion = emptySet(); aviso(ctx, "Cortado: elige la carpeta y pega") }) { Icon(Icons.Rounded.ContentCut, "Cortar") }
+                IconButton(onClick = { compartirArchivos(ctx, elegidos()) }) { Icon(Icons.Rounded.Share, "Compartir") }
+                IconButton(onClick = { dialogo = Dialogo.Borrar(elegidos()) }) { Icon(Icons.Rounded.Delete, "Eliminar") }
                 Box {
-                    IconButton(onClick = { menuSel = true }) { Icon(Icons.Filled.MoreVert, "Más") }
+                    IconButton(onClick = { menuSel = true }) { Icon(Icons.Rounded.MoreVert, "Más") }
                     DropdownMenu(menuSel, { menuSel = false }) {
                         val e = elegidos()
                         DropdownMenuItem(text = { Text("Elegir todo") }, onClick = { menuSel = false; seleccion = lista.map { it.path }.toSet() })
@@ -442,7 +467,7 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
                 }
             },
         ) else if (buscando) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { buscando = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Cerrar búsqueda") }
+            IconButton(onClick = { buscando = false }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Cerrar búsqueda") }
             OutlinedTextField(textoBusqueda, { textoBusqueda = it }, Modifier.weight(1f), singleLine = true,
                 placeholder = { Text("Buscar en ${p.ruta?.name ?: "esta carpeta"}") },
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
@@ -454,11 +479,11 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
                     p.categoria != null -> p.irA(null)
                     else -> { val r = p.ruta; val raiz = r?.let { Archivos.raizDe(ctx, it) }; if (r == null || raiz == null || r.path == raiz.raiz.path) p.irA(null) else p.irA(r.parentFile) }
                 }
-            }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Subir") }
+            }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Subir") }
             Box(Modifier.weight(1f)) { Migas(p) }
-            if (p.ruta != null && p.categoria == null) IconButton(onClick = { textoBusqueda = ""; buscando = true }) { Icon(Icons.Filled.Search, "Buscar") }
+            if (p.ruta != null && p.categoria == null) IconButton(onClick = { textoBusqueda = ""; buscando = true }) { Icon(Icons.Rounded.Search, "Buscar") }
             Box {
-                IconButton(onClick = { menuOrden = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Ordenar") }
+                IconButton(onClick = { menuOrden = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, "Ordenar") }
                 DropdownMenu(menuOrden, { menuOrden = false }) {
                     Orden.entries.forEach { o ->
                         DropdownMenuItem(text = { Text(o.titulo + if (o == orden) (if (desc) "  ↓" else "  ↑") else "") }, onClick = {
@@ -469,19 +494,19 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
                 }
             }
             IconButton(onClick = { cuadricula = !cuadricula; Prefs.vistaCuadricula = cuadricula }) {
-                Icon(if (cuadricula) Icons.AutoMirrored.Filled.List else Icons.Filled.GridView, "Cambiar vista")
+                Icon(if (cuadricula) Icons.AutoMirrored.Rounded.List else Icons.Rounded.GridView, "Cambiar vista")
             }
             Box {
-                IconButton(onClick = { menuMas = true }) { Icon(Icons.Filled.MoreVert, "Más") }
+                IconButton(onClick = { menuMas = true }) { Icon(Icons.Rounded.MoreVert, "Más") }
                 DropdownMenu(menuMas, { menuMas = false }) {
                     DropdownMenuItem(text = { Text(if (ocultos) "Esconder archivos ocultos" else "Ver archivos ocultos") },
                         onClick = { ocultos = !ocultos; Prefs.verOcultos = ocultos; menuMas = false })
                     p.ruta?.let { r ->
                         if (p.categoria == null && p.busqueda == null) {
-                            DropdownMenuItem(text = { Text("Nueva carpeta") }, leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) },
+                            DropdownMenuItem(text = { Text("Nueva carpeta") }, leadingIcon = { Icon(Icons.Rounded.CreateNewFolder, null) },
                                 onClick = { menuMas = false; dialogo = Dialogo.NuevaCarpeta(r) })
                             DropdownMenuItem(text = { Text(if (r.path in Archivos.favoritos) "Quitar de favoritos" else "Agregar a favoritos") },
-                                leadingIcon = { Icon(if (r.path in Archivos.favoritos) Icons.Filled.Star else Icons.Filled.StarBorder, null) },
+                                leadingIcon = { Icon(if (r.path in Archivos.favoritos) Icons.Rounded.Star else Icons.Rounded.StarBorder, null) },
                                 onClick = { menuMas = false; Archivos.alternarFavorito(r) })
                             DropdownMenuItem(text = { Text("Abrir en pestaña nueva") }, onClick = { menuMas = false; Explorador.nueva(r) })
                         }
@@ -518,7 +543,7 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
                     TextButton(onClick = { Portapapeles.vaciar() }) { Text("Cancelar") }
                     FloatingActionButton(onClick = { Operaciones.pegar(ctx, r) }) {
                         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.ContentPaste, null); Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Rounded.ContentPaste, null); Spacer(Modifier.width(8.dp))
                             Text("Pegar ${Portapapeles.archivos.size}")
                         }
                     }
@@ -554,7 +579,7 @@ private fun Migas(p: Pestana) {
     LaunchedEffect(partes) { scroll.scrollTo(scroll.maxValue) }
     Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
         partes.forEachIndexed { i, (n, f) ->
-            if (i > 0) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (i > 0) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(n + if (p.busqueda != null && i == partes.lastIndex) " · «${p.busqueda}»" else "",
                 fontWeight = if (i == partes.lastIndex) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (i == partes.lastIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -580,7 +605,7 @@ private fun FilaArchivo(f: File, marcado: Boolean, enSeleccion: Boolean, mostrar
             Text(if (mostrarRuta) (f.parent ?: "") else detalle(f), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (enSeleccion) Icon(if (marcado) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null,
+        if (enSeleccion) Icon(if (marcado) Icons.Rounded.CheckCircle else Icons.Outlined.Circle, null,
             tint = if (marcado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
     }
 }
@@ -593,7 +618,7 @@ private fun CeldaArchivo(f: File, marcado: Boolean, enSeleccion: Boolean, alToca
         .combinedClickable(onClick = alTocar, onLongClick = alMantener).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             IconoArchivo(f, Modifier.fillMaxWidth().aspectRatio(1f))
-            if (enSeleccion) Icon(if (marcado) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null,
+            if (enSeleccion) Icon(if (marcado) Icons.Rounded.CheckCircle else Icons.Outlined.Circle, null,
                 tint = if (marcado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
         }

@@ -16,16 +16,16 @@ import android.provider.Settings
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.automirrored.filled.TextSnippet
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderZip
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
+import androidx.compose.material.icons.automirrored.rounded.TextSnippet
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -61,16 +61,16 @@ data class Almacen(val nombre: String, val raiz: File, val total: Long, val libr
 }
 
 enum class TipoArchivo(val icono: ImageVector, val color: Color) {
-    Carpeta(Icons.Filled.Folder, Color(0xFFF2B84B)),
-    Imagen(Icons.Filled.Image, Color(0xFF4FB286)),
-    Video(Icons.Filled.Movie, Color(0xFFE05A6F)),
-    Audio(Icons.Filled.Audiotrack, Color(0xFF9B6BEA)),
-    Texto(Icons.AutoMirrored.Filled.TextSnippet, Color(0xFF6C8AA8)),
-    Pdf(Icons.Filled.PictureAsPdf, Color(0xFFD9483B)),
-    Documento(Icons.Filled.Description, Color(0xFF3F7FE0)),
-    Apk(Icons.Filled.Android, Color(0xFF63B84A)),
-    Comprimido(Icons.Filled.FolderZip, Color(0xFFB5834A)),
-    Otro(Icons.AutoMirrored.Filled.InsertDriveFile, Color(0xFF8A8F98)),
+    Carpeta(Icons.Rounded.Folder, Color(0xFFF2B84B)),
+    Imagen(Icons.Rounded.Image, Color(0xFF4FB286)),
+    Video(Icons.Rounded.Movie, Color(0xFFE05A6F)),
+    Audio(Icons.Rounded.Audiotrack, Color(0xFF9B6BEA)),
+    Texto(Icons.AutoMirrored.Rounded.TextSnippet, Color(0xFF6C8AA8)),
+    Pdf(Icons.Rounded.PictureAsPdf, Color(0xFFD9483B)),
+    Documento(Icons.Rounded.Description, Color(0xFF3F7FE0)),
+    Apk(Icons.Rounded.Android, Color(0xFF63B84A)),
+    Comprimido(Icons.Rounded.FolderZip, Color(0xFFB5834A)),
+    Otro(Icons.AutoMirrored.Rounded.InsertDriveFile, Color(0xFF8A8F98)),
 }
 
 enum class Orden(val titulo: String) { Nombre("Nombre"), Fecha("Fecha"), Tamano("Tamaño"), Tipo("Tipo") }

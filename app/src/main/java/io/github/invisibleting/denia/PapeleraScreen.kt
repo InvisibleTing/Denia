@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.RestoreFromTrash
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,7 +61,7 @@ fun PantallaPapelera(alVolver: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            navigationIcon = { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
+            navigationIcon = { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver") } },
             title = { Column {
                 Text("Papelera", fontWeight = FontWeight.Bold)
                 if (l != null) Text(if (seleccion.isEmpty()) "${l.size} elementos · ${tamanoLegible(l.sumOf { it.tamano })}" else "${seleccion.size} elegidos",
@@ -82,10 +82,10 @@ fun PantallaPapelera(alVolver: () -> Unit) {
         }
         if (!l.isNullOrEmpty()) Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { vaciar = true }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Filled.DeleteForever, null); Text(if (seleccion.isEmpty()) " Vaciar" else " Borrar")
+                Icon(Icons.Rounded.DeleteForever, null); Text(if (seleccion.isEmpty()) " Vaciar" else " Borrar")
             }
             Button(onClick = { acciones.recuperar(objetivo) { seleccion = emptySet(); recarga++ } }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Filled.RestoreFromTrash, null); Text(if (seleccion.isEmpty()) " Recuperar todo" else " Recuperar")
+                Icon(Icons.Rounded.RestoreFromTrash, null); Text(if (seleccion.isEmpty()) " Recuperar todo" else " Recuperar")
             }
         }
     }

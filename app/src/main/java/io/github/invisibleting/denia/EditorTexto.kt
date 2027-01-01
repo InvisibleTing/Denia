@@ -14,9 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.WrapText
-import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.WrapText
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,15 +86,15 @@ fun EditorTexto(archivo: File, alCerrar: () -> Unit) {
 
     Column(Modifier.fillMaxSize().imePadding()) {
         TopAppBar(
-            navigationIcon = { IconButton(onClick = { if (cambiado) preguntar = true else alCerrar() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
+            navigationIcon = { IconButton(onClick = { if (cambiado) preguntar = true else alCerrar() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver") } },
             title = { Column {
                 Text(archivo.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(if (soloLeer) "Solo lectura" else if (cambiado) "Sin guardar" else tamanoLegible(archivo.length()),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } },
             actions = {
-                IconButton(onClick = { ajustar = !ajustar }) { Icon(Icons.AutoMirrored.Filled.WrapText, "Ajustar líneas") }
-                if (!soloLeer) IconButton(onClick = { guardar() }, enabled = cambiado) { Icon(Icons.Filled.Save, "Guardar") }
+                IconButton(onClick = { ajustar = !ajustar }) { Icon(Icons.AutoMirrored.Rounded.WrapText, "Ajustar líneas") }
+                if (!soloLeer) IconButton(onClick = { guardar() }, enabled = cambiado) { Icon(Icons.Rounded.Save, "Guardar") }
             },
         )
         val t = texto

@@ -22,13 +22,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -176,9 +176,9 @@ fun PantallaAnalizador(alVolver: () -> Unit, abrirEnArchivos: (File) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            navigationIcon = { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
+            navigationIcon = { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver") } },
             title = { Text("Espacio y basura", fontWeight = FontWeight.Bold) },
-            actions = { if (r != null && Analisis.avance == null) IconButton(onClick = { Analisis.analizar(ctx) }) { Icon(Icons.Filled.Refresh, "Analizar de nuevo") } },
+            actions = { if (r != null && Analisis.avance == null) IconButton(onClick = { Analisis.analizar(ctx) }) { Icon(Icons.Rounded.Refresh, "Analizar de nuevo") } },
         )
         Box(Modifier.weight(1f)) {
             LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -209,7 +209,7 @@ fun PantallaAnalizador(alVolver: () -> Unit, abrirEnArchivos: (File) -> Unit) {
                             OutlinedButton(onClick = { Analisis.cancelar() }) { Text("Cancelar") }
                         }
                     } else if (r == null) Button(onClick = { Analisis.analizar(ctx) }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.CleaningServices, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Analizar el almacenamiento")
+                        Icon(Icons.Rounded.CleaningServices, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Analizar el almacenamiento")
                     }
                 }
                 if (r != null && Analisis.avance == null) {
@@ -274,7 +274,7 @@ private fun TarjetaBasura(t: TipoBasura, lista: List<File>, r: ResultadoAnalisis
                     Text("${t.titulo} · ${lista.size}", fontWeight = FontWeight.SemiBold)
                     Text(t.detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(if (abierta) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
+                Icon(if (abierta) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
             }
             if (abierta) lista.take(200).forEach { f ->
                 Row(Modifier.fillMaxWidth().clickable { marcados = if (f.path in marcados) marcados - f.path else marcados + f.path }
@@ -337,7 +337,7 @@ private fun TarjetaCarpetas(r: ResultadoAnalisis, actual: File?, alEntrar: (File
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (actual != null) IconButton(onClick = { alEntrar(if (r.raices.any { it.raiz == actual }) null else actual.parentFile) }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Subir")
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Subir")
                 }
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text("Carpetas que más ocupan", fontWeight = FontWeight.SemiBold)
@@ -345,7 +345,7 @@ private fun TarjetaCarpetas(r: ResultadoAnalisis, actual: File?, alEntrar: (File
                         overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (actual != null) TextButton(onClick = { abrirEnArchivos(actual) }) {
-                    Icon(Icons.Filled.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Abrir")
+                    Icon(Icons.Rounded.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Abrir")
                 }
             }
             if (hijos.isEmpty()) Text("Sin subcarpetas con contenido", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -355,7 +355,7 @@ private fun TarjetaCarpetas(r: ResultadoAnalisis, actual: File?, alEntrar: (File
                         Text(r.raices.firstOrNull { it.raiz == f }?.nombre ?: f.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodyMedium)
                         Text(tamanoLegible(b), style = MaterialTheme.typography.labelMedium)
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(18.dp))
                     }
                     Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))) {
                         Box(Modifier.fillMaxWidth(b.toFloat() / maximo).fillMaxSize().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary))

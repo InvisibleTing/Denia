@@ -148,10 +148,10 @@ fun Entrada(fondo: Color, acento: Color, primario: Color, nombre: String, imagen
         // 5) El nombre, con las letras que se acercan
         val n = easeOut(seg(s, 2.3f, 3.0f))
         if (n > 0f) {
-            val txt = medidor.measure(nombre, TextStyle(color = Color.White.copy(alpha = n), fontSize = 36.sp, fontWeight = FontWeight.SemiBold,
+            val txt = medidor.measure(nombre, TextStyle(color = Color.White.copy(alpha = n), fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, fontFamily = NUNITO,
                 letterSpacing = lerp(18f, 8f, n).sp))
             drawText(txt, topLeft = Offset(c.x - txt.size.width / 2, c.y + R * 1.55f + (1f - n) * 24f))
-            val sub = medidor.measure("tus recuerdos, en orden", TextStyle(color = Color.White.copy(alpha = 0.6f * seg(s, 2.6f, 3.1f)), fontSize = 14.sp, letterSpacing = 2.sp))
+            val sub = medidor.measure("tus recuerdos, en orden", TextStyle(color = Color.White.copy(alpha = 0.6f * seg(s, 2.6f, 3.1f)), fontSize = 14.sp, fontFamily = NUNITO, letterSpacing = 2.sp))
             drawText(sub, topLeft = Offset(c.x - sub.size.width / 2, c.y + R * 1.55f + txt.size.height + 6f))
         }
     }
