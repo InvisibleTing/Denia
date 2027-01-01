@@ -128,7 +128,9 @@ class Pestana(ruta: File? = null) {
     var ruta by mutableStateOf(ruta)
     var categoria by mutableStateOf<Categoria?>(null)
     var busqueda by mutableStateOf<String?>(null)
-    val titulo: String get() = busqueda?.let { "«$it»" } ?: categoria?.titulo ?: ruta?.name?.ifBlank { null } ?: if (ruta != null) "/" else "Inicio"
+    val titulo: String get() = busqueda?.let { "«$it»" } ?: categoria?.titulo
+        ?: ruta?.let { r -> if (r.path == android.os.Environment.getExternalStorageDirectory().path) "Memoria interna" else r.name.ifBlank { "/" } }
+        ?: "Inicio"
     fun irA(f: File?) { ruta = f; categoria = null; busqueda = null }
 }
 
