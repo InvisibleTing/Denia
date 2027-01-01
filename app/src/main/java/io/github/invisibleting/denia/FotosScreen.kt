@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -149,7 +150,7 @@ fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Un
         val anchoTotal = constraints.maxWidth
         val arriba = WindowInsets.statusBars.getTop(dens).toFloat()
         val medio = altoTotal * 0.47f
-        val abajo = altoTotal - with(dens) { 200.dp.toPx() }
+        val abajo = altoTotal - WindowInsets.navigationBars.getBottom(dens) - with(dens) { 196.dp.toPx() }   // asoma el título sobre la barra
         val anclas = remember(altoTotal) { listOf(arriba, medio, abajo) }
         var pos by remember(altoTotal) { mutableFloatStateOf(if (Prefs.portada) medio else arriba) }
         var animacion by remember { mutableStateOf<Job?>(null) }
