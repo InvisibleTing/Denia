@@ -23,7 +23,9 @@ adb shell content call --method scan_volume --uri content://media --arg external
 sleep 5
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 back; start 10; shot 02-fotos
+adb shell input tap 90 880; sleep 5; shot 02b-visor; back
 t "Álbumes"; shot 03-albumes
+adb shell input swipe 180 600 180 600 1200; sleep 3; shot 03b-menu-album; back
 t "Archivos"; shot 04-archivos
 t "Memoria interna"; shot 05-carpetas
 t "Limpieza"; shot 06-limpieza
