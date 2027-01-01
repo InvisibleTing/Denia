@@ -32,5 +32,6 @@ t "Limpieza"; shot 06-limpieza
 t "Buscar" 0 12; shot 07-repetidos
 t "Espacio y basura"; t "Analizar el almacenamiento" 0 15; shot 08-espacio
 back; t "Ajustes"; shot 09-ajustes
+t "Cristal claro" 0 5; t "Fotos" 0 8; shot 10-claro
 adb logcat -d -b crash > salida/cierres.txt; adb logcat -d '*:E' | tail -300 > salida/errores.txt
 echo "== cierres:"; cat salida/cierres.txt | head -60
