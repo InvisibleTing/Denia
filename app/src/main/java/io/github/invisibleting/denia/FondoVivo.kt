@@ -1,0 +1,326 @@
+package io.github.invisibleting.denia
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.net.Uri
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.random.Random
+
+/** Qué flota sobre el fondo. */
+enum class Particulas { Burbujas, Chispas }
+
+/**
+ * Un punto del dibujo que brilla y late (el emblema, la esfera, el orbe del halo…).
+ * [v] es su lugar en la imagen vertical (fracciones 0..1); [h] en la horizontal, si el fondo la tiene.
+ */
+class Brillo(val v: Offset, val h: Offset?, val radio: Float, val centro: Color, val borde: Color, val ritmo: Float, val fase: Float, val estrella: Boolean = false)
+
+/** Un fondo de la app. [foco] es la altura (0 arriba, 1 abajo) que se mantiene a la vista al recortar: la cara. */
+class Fondo(val id: String, val nombre: String, val res: Int, val foco: Float, val particulas: Particulas,
+            val brillos: List<Brillo>, val tieneHorizontal: Boolean = false)
+
+private val ORBE_CENTRO = Color(0xFFFFB08A)
+private val ORBE_BORDE = Color(0xFFFF4D3D)
+
+/** Fondos que vienen con Denia (dibujos y animaciones del amigo del usuario). */
+val FONDOS = listOf(
+    Fondo("esfera", "Esfera", R.drawable.fondo_esfera, 0.24f, Particulas.Burbujas, listOf(
+        Brillo(Offset(0.533f, 0.339f), Offset(0.497f, 0.42f), 0.075f, Color(0xFFFFA8E4), Color(0xFF8E6CFF), 1.7f, 0f),
+        Brillo(Offset(0.538f, 0.807f), Offset(0.481f, 0.828f), 0.11f, Color(0xFFFFD6F4), Color(0xFF9F8CFF), 1.1f, 1.3f),
+    ), tieneHorizontal = true),
+    Fondo("mirada", "Mirada", R.drawable.fondo_mirada, 0.25f, Particulas.Chispas, listOf(
+        Brillo(Offset(0.545f, 0.04f), null, 0.06f, ORBE_CENTRO, ORBE_BORDE, 1.4f, 0f, estrella = true),
+    )),
+    Fondo("calma", "Calma", R.drawable.fondo_calma, 0.22f, Particulas.Chispas, listOf(
+        Brillo(Offset(0.535f, 0.076f), null, 0.055f, ORBE_CENTRO, ORBE_BORDE, 1.4f, 0.6f, estrella = true),
+    )),
+    Fondo("de_pie", "De pie", R.drawable.fondo_de_pie, 0.2f, Particulas.Chispas, listOf(
+        Brillo(Offset(0.562f, 0.096f), null, 0.05f, Color(0xFFD9E4FF), Color(0xFF5B7BFF), 1.4f, 1.1f, estrella = true),
+    )),
+)
+
+/** Fondo elegido por el usuario desde su galería (se guarda en la app, nunca sale del teléfono). */
+private val PROPIO = Fondo("propio", "Mi fondo", 0, 0.3f, Particulas.Chispas, emptyList())
+
+object FondoDenia {
+    /** Cambia cada vez que se elige otro fondo (o se reemplaza «Mi fondo»), para que la pantalla se redibuje. */
+    var version by mutableIntStateOf(0)
+        private set
+    var elegido by mutableStateOf(FONDOS.first())
+        private set
+    private var imagen by mutableStateOf<Pair<String, ImageBitmap>?>(null)
+    /** Si la imagen no se pudo cargar (poca memoria o archivo dañado), se usa un degradado. */
+    @Volatile var fallo = false
+        private set
+
+    fun iniciar(ctx: Context) {
+        val id = Prefs.fondo
+        elegido = if (id == PROPIO.id && archivoPropio(ctx).exists()) PROPIO else FONDOS.firstOrNull { it.id == id } ?: FONDOS.first()
+    }
+
+    fun archivoPropio(ctx: Context) = File(ctx.filesDir, "fondo_propio.jpg")
+    fun hayPropio(ctx: Context) = archivoPropio(ctx).exists()
+    val propio: Fondo get() = PROPIO
+
+    fun elegir(f: Fondo) {
+        elegido = f
+        Prefs.fondo = f.id
+        imagen = null          // libera la anterior
+        fallo = false
+        version++
+    }
+
+    private fun clave(ctx: Context, h: Boolean) = "${elegido.id}:${if (h && elegido.tieneHorizontal) "h" else "v"}:$version"
+
+    fun enMemoria(ctx: Context, horizontal: Boolean): ImageBitmap? = imagen?.takeIf { it.first == clave(ctx, horizontal) }?.second
+
+    /** Carga la imagen del fondo elegido para la orientación actual. Se llama fuera del hilo principal. */
+    @Synchronized
+    fun cargar(ctx: Context): ImageBitmap? {
+        val h = ctx.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val k = clave(ctx, h)
+        imagen?.takeIf { it.first == k }?.let { return it.second }
+        if (fallo) return null
+        return try {
+            val f = elegido
+            val bmp = if (f.id == PROPIO.id) BitmapFactory.decodeFile(archivoPropio(ctx).path)
+                      else BitmapFactory.decodeResource(ctx.resources, f.res)
+            val img = bmp?.asImageBitmap()
+            img?.prepareToDraw()
+            if (img != null) imagen = k to img else fallo = true
+            img
+        } catch (_: OutOfMemoryError) { fallo = true; null }
+        catch (_: Exception) { fallo = true; null }
+    }
+
+    /** Copia la imagen que eligió el usuario (reducida a un tamaño razonable) y la pone de fondo. */
+    suspend fun guardarPropio(ctx: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val opc = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opc) }
+            var muestra = 1
+            while (max(opc.outWidth, opc.outHeight) / muestra > 2600) muestra *= 2
+            val bmp = ctx.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = muestra })
+            } ?: return@withContext false
+            val tmp = File(ctx.filesDir, "fondo_propio.tmp")
+            tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            bmp.recycle()
+            tmp.renameTo(archivoPropio(ctx))
+            withContext(Dispatchers.Main) { elegir(PROPIO) }
+            true
+        } catch (_: Throwable) { false }
+    }
+}
+
+// Partículas: siempre en las mismas posiciones. Van más a los lados para no tapar la cara.
+private fun ladoAleatorio(r: Random, centro: Float = 0.2f) =
+    if (r.nextFloat() < centro) r.nextFloat() else if (r.nextBoolean()) r.nextFloat() * 0.3f else 0.7f + r.nextFloat() * 0.3f
+
+/** [x, y, fase, velocidad, tamaño] */
+private val ESTRELLAS = Random(11).let { r -> List(42) { floatArrayOf(ladoAleatorio(r, 0f), r.nextFloat() * 0.75f, r.nextFloat(), 0.8f + r.nextFloat() * 2.2f, 0.6f + r.nextFloat() * 1.8f) } }
+/** [x, radio, velocidad, fase] */
+private val BURBUJAS = Random(23).let { r -> List(13) { floatArrayOf(ladoAleatorio(r), 6f + r.nextFloat() * 22f, 0.025f + r.nextFloat() * 0.045f, r.nextFloat()) } }
+/** [x, tamaño, velocidad, fase, color, giro] */
+private val CHISPAS = Random(37).let { r -> List(22) { floatArrayOf(ladoAleatorio(r, 0.35f), 3f + r.nextFloat() * 7f, 0.02f + r.nextFloat() * 0.05f, r.nextFloat(), r.nextInt(3).toFloat(), r.nextFloat() * 360f) } }
+private val COLORES_CHISPA = listOf(Color(0xFFB38CFF), Color(0xFF7FE3FF), Color(0xFFFF9FE0))
+
+/**
+ * Fondo vivo: la imagen elegida con partículas (burbujas o chispas de luz), estrellas que titilan, puntos que laten,
+ * una respiración lenta y un leve paralaje al inclinar el teléfono. Con [animado] = false queda quieto.
+ * [foco] = null usa la altura de la cara propia de cada fondo.
+ */
+@Composable
+fun FondoVivo(modifier: Modifier = Modifier, foco: Float? = null, animado: Boolean = Prefs.fondoAnimado, intensidad: Float = 1f) {
+    val ctx = LocalContext.current
+    val horizontal = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val fondo = FondoDenia.elegido
+    val version = FondoDenia.version
+    val img = FondoDenia.enMemoria(ctx, horizontal)
+    LaunchedEffect(horizontal, version) { if (img == null) withContext(Dispatchers.IO) { FondoDenia.cargar(ctx) } }
+    var t by remember { mutableFloatStateOf(0f) }
+    if (animado) LaunchedEffect(Unit) {
+        val inicio = withFrameNanos { it }
+        while (true) withFrameNanos { t = (it - inicio) / 1_000_000_000f }
+    }
+    val inclinacion = if (animado) rememberInclinacion() else null
+    val usarH = horizontal && fondo.tieneHorizontal
+    val alto = foco ?: fondo.foco
+
+    Canvas(modifier.clipToBounds()) {
+        if (img == null) {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF3B2A6E), Color(0xFF14142A))))
+            return@Canvas
+        }
+        val dp = density
+        // «Recortar para llenar», con margen para respirar y moverse sin ver los bordes.
+        val zoom = 1.07f + if (animado) 0.025f * sin(t * 0.33f) else 0f
+        val s = max(size.width / img.width, size.height / img.height) * zoom
+        val dw = img.width * s
+        val dh = img.height * s
+        val inc = inclinacion?.value ?: Offset.Zero
+        val ox = ((size.width - dw) / 2 + inc.x * 16 * dp).coerceIn(size.width - dw, 0f)
+        val oy = (size.height / 2 - alto * dh + inc.y * 16 * dp).coerceIn(size.height - dh, 0f)
+        drawImage(img, dstOffset = IntOffset(ox.toInt(), oy.toInt()), dstSize = IntSize(dw.toInt() + 1, dh.toInt() + 1),
+            filterQuality = FilterQuality.Medium)
+        if (!animado) return@Canvas
+
+        estrellas(t, dp, intensidad)
+        fondo.brillos.forEach { b ->
+            val f = if (usarH) b.h ?: b.v else b.v
+            brillo(b, Offset(ox + f.x * dw, oy + f.y * dh), dw, t, dp, intensidad)
+        }
+        when (fondo.particulas) {
+            Particulas.Burbujas -> BURBUJAS.forEach { burbuja(it, t, dp, intensidad) }
+            Particulas.Chispas -> CHISPAS.forEach { chispa(it, t, dp, intensidad) }
+        }
+    }
+}
+
+private fun DrawScope.estrellas(t: Float, dp: Float, intensidad: Float) {
+    ESTRELLAS.forEach { e ->
+        val luz = 0.5f + 0.5f * sin(t * e[3] + e[2] * 6.283f)
+        val a = luz * luz * 0.85f * intensidad
+        val c = Offset(e[0] * size.width, e[1] * size.height)
+        drawCircle(Color.White.copy(alpha = a), radius = e[4] * dp * 0.9f, center = c)
+        if (e[4] > 1.9f && luz > 0.75f) {   // las grandes lanzan un destello en cruz
+            val l = e[4] * dp * 4f * luz
+            drawLine(Color.White.copy(alpha = a * 0.7f), Offset(c.x - l, c.y), Offset(c.x + l, c.y), strokeWidth = dp * 0.8f)
+            drawLine(Color.White.copy(alpha = a * 0.7f), Offset(c.x, c.y - l), Offset(c.x, c.y + l), strokeWidth = dp * 0.8f)
+        }
+    }
+}
+
+private fun DrawScope.brillo(b: Brillo, c: Offset, anchoImagen: Float, t: Float, dp: Float, intensidad: Float) {
+    val pulso = 0.5f + 0.5f * sin(t * b.ritmo + b.fase)
+    val r = anchoImagen * b.radio
+    drawCircle(Brush.radialGradient(listOf(b.centro.copy(alpha = 0.55f * pulso * intensidad), b.borde.copy(alpha = 0.22f * pulso * intensidad), Color.Transparent),
+        c, r * (1.5f + 0.5f * pulso)), radius = r * 2.2f, center = c)
+    if (b.estrella) {
+        // Destello de cuatro puntas que gira muy despacio
+        val l = r * (0.9f + 0.7f * pulso)
+        rotate(t * 8f, c) {
+            for (k in 0 until 2) {
+                val ang = k * 90f
+                rotate(ang, c) {
+                    drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.85f * pulso * intensidad), Color.Transparent), c.x - l, c.x + l),
+                        Offset(c.x - l, c.y), Offset(c.x + l, c.y), strokeWidth = dp * 1.6f)
+                }
+            }
+        }
+        drawCircle(Color.White.copy(alpha = 0.9f * pulso * intensidad), radius = dp * 2.2f, center = c)
+    }
+}
+
+private fun DrawScope.burbuja(b: FloatArray, t: Float, dp: Float, intensidad: Float) {
+    val ciclo = (t * b[2] + b[3]) % 1f
+    val r = b[1] * dp
+    val y = size.height + r - (size.height + r * 2) * ciclo
+    val x = b[0] * size.width + sin(t * 0.7f + b[3] * 12f) * 10f * dp
+    val a = (minOf(ciclo / 0.12f, (1f - ciclo) / 0.2f, 1f)).coerceIn(0f, 1f) * 0.9f * intensidad
+    if (a <= 0.01f) return
+    val c = Offset(x, y)
+    drawCircle(Brush.radialGradient(0.55f to Color.Transparent, 0.92f to Color(0xFFE9D8FF).copy(alpha = 0.28f * a),
+        1f to Color.White.copy(alpha = 0.5f * a), center = c, radius = r), radius = r, center = c)
+    drawCircle(Color.White.copy(alpha = 0.35f * a), radius = r, center = c, style = Stroke(width = dp * 0.8f))
+    // Reflejo tornasol (rosa y celeste) y el punto de luz
+    val caja = Size(r * 1.6f, r * 1.6f)
+    val esquina = Offset(c.x - r * 0.8f, c.y - r * 0.8f)
+    drawArc(Color(0xFFFF9FD8).copy(alpha = 0.45f * a), 200f, 70f, false, esquina, caja, style = Stroke(width = dp * 1.2f))
+    drawArc(Color(0xFF8FE3FF).copy(alpha = 0.4f * a), 20f, 60f, false, esquina, caja, style = Stroke(width = dp * 1.2f))
+    drawCircle(Color.White.copy(alpha = 0.8f * a), radius = r * 0.16f, center = Offset(c.x - r * 0.38f, c.y - r * 0.4f))
+}
+
+/** Fragmento de luz que sube girando y titila, como los de las animaciones del fondo. */
+private fun DrawScope.chispa(p: FloatArray, t: Float, dp: Float, intensidad: Float) {
+    val ciclo = (t * p[2] + p[3]) % 1f
+    val lado = p[1] * dp
+    val y = size.height * (1.05f - 1.15f * ciclo)
+    val x = p[0] * size.width + sin(t * 0.9f + p[3] * 9f) * 22f * dp
+    val titileo = 0.6f + 0.4f * sin(t * 3.1f + p[3] * 20f)
+    val a = (minOf(ciclo / 0.1f, (1f - ciclo) / 0.25f, 1f)).coerceIn(0f, 1f) * titileo * intensidad
+    if (a <= 0.01f) return
+    val c = Offset(x, y)
+    val col = COLORES_CHISPA[p[4].toInt()]
+    drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.55f * a), Color.Transparent), c, lado * 3.2f), radius = lado * 3.2f, center = c)
+    rotate(p[5] + t * 40f * (if (p[4] > 1f) -1 else 1), c) {
+        val forma = Path().apply {
+            moveTo(c.x, c.y - lado)
+            lineTo(c.x + lado * 0.55f, c.y + lado * 0.2f)
+            lineTo(c.x - lado * 0.15f, c.y + lado * 0.8f)
+            lineTo(c.x - lado * 0.6f, c.y - lado * 0.1f)
+            close()
+        }
+        drawPath(forma, col.copy(alpha = 0.9f * a))
+        drawPath(forma, Color.White.copy(alpha = 0.7f * a), style = Stroke(width = dp * 0.6f))
+    }
+    drawCircle(Color.White.copy(alpha = 0.9f * a), radius = lado * 0.22f, center = c)
+}
+
+/**
+ * Cuánto se inclina el teléfono respecto a como se sostiene normalmente (-1..1 en cada eje).
+ * Vuelve solo al centro si se deja quieto en otra posición.
+ */
+@Composable
+private fun rememberInclinacion(): State<Offset> {
+    val ctx = LocalContext.current
+    val estado = remember { mutableStateOf(Offset.Zero) }
+    DisposableEffect(Unit) {
+        val sm = ctx.getSystemService(SensorManager::class.java)
+        val sensor = sm?.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        var rx = 0f; var ry = 0f; var bx = 0f; var by = 0f; var primero = true
+        val oyente = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                val gx = e.values[0] / 9.81f
+                val gy = e.values[1] / 9.81f
+                if (primero) { rx = gx; ry = gy; bx = gx; by = gy; primero = false }
+                rx += (gx - rx) * 0.12f; ry += (gy - ry) * 0.12f
+                bx += (gx - bx) * 0.008f; by += (gy - by) * 0.008f
+                estado.value = Offset(((bx - rx) * 3f).coerceIn(-1f, 1f), ((ry - by) * 3f).coerceIn(-1f, 1f))
+            }
+            override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+        }
+        if (sensor != null) sm?.registerListener(oyente, sensor, SensorManager.SENSOR_DELAY_GAME)
+        onDispose { sm?.unregisterListener(oyente) }
+    }
+    return estado
+}

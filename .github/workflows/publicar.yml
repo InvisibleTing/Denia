@@ -1,0 +1,78 @@
+name: Publicar Denia
+
+# Se lanza al subir una etiqueta vX.Y.Z (Claude la sube) o a mano: Actions → "Publicar Denia" → Run workflow.
+# Compila los APK firmados y crea el Release vX.Y.Z con las notas de novedades/vX.Y.Z.md.
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leer versión
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep '^VERSION=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v$V" ]; then
+            echo "::error::La etiqueta ${GITHUB_REF_NAME} no coincide con VERSION=$V de version.properties"; exit 1
+          fi
+          test -f "novedades/v$V.md" || { echo "::error::Falta el archivo novedades/v$V.md"; exit 1; }
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "::error::La versión v$V ya está publicada. Sube VERSION en version.properties."; exit 1
+          fi
+
+      - name: Comprobar secretos de firma
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for s in SIGNING_KEY ALIAS KEY_STORE_PASSWORD KEY_PASSWORD; do
+            if [ -z "${!s}" ]; then echo "::error::Falta el secreto $s (Settings → Secrets and variables → Actions)"; exit 1; fi
+          done
+          echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/denia.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/denia.jks" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Compilar APK firmados
+        env:
+          KEY_ALIAS: ${{ secrets.ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Preparar archivos
+        run: |
+          V=${{ steps.v.outputs.version }}
+          mkdir -p out
+          for f in app/build/outputs/apk/release/*.apk; do
+            n=$(basename "$f" .apk); abi=${n#app-}; abi=${abi%-release}
+            cp "$f" "out/Denia-v$V-$abi.apk"
+          done
+          ls -la out
+
+      - name: Crear Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          gh release create "v$V" out/*.apk --title "Denia v$V" --notes-file "novedades/v$V.md"

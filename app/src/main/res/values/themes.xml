@@ -1,0 +1,16 @@
+<resources>
+    <!-- Solo para el instante antes de que Compose dibuje: fondo oscuro del tema por defecto. -->
+    <style name="Theme.Denia" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo_arranque</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <!-- Reproductor: siempre negro, a pantalla completa. -->
+    <style name="Theme.Denia.Reproductor" parent="Theme.Denia">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+    <color name="fondo_arranque">#FF14142A</color>
+    <!-- Color detrás del ícono (tono de piel y cabello de la imagen). -->
+    <color name="icono_fondo">#FFE9B4C4</color>
+</resources>

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Recorre la app en el teléfono virtual y guarda capturas y errores en ./salida
+P=io.github.invisibleting.denia; mkdir -p salida
+shot(){ adb exec-out screencap -p > "salida/$1.png"; echo "$1 pid=$(adb shell pidof $P)"; }
+start(){ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep ${1:-8}; }
+back(){ adb shell input keyevent BACK; sleep ${1:-3}; }
+t(){ python3 tools/prueba/tocar.py "$1" "${2:-0}"; sleep ${3:-3}; }   # toca un elemento por su texto
+adb wait-for-device; adb root; sleep 3; adb wait-for-device
+# Sin tarjeta gráfica todo va lento: Android espera 20 veces más antes de decir «no responde».
+adb shell setprop ro.hw_timeout_multiplier 20; adb shell stop; sleep 3; adb shell start; sleep 5; adb wait-for-device
+for i in $(seq 1 60); do [ "$(adb shell getprop init.svc.bootanim | tr -d '\r')" = stopped ] && adb shell pm path android >/dev/null 2>&1 && break; sleep 3; done; sleep 15; adb shell input keyevent 82
+adb shell wm size 720x1600; adb shell wm density 280
+adb install -r -g app/build/outputs/apk/release/app-x86_64-release.apk
+adb logcat -c
+start 20; shot 01-inicio
+# ── Recorrido propio de cada app: una línea por pantalla ──
+# Fotos de prueba para que la galería no esté vacía (dos iguales para probar la limpieza)
+adb shell mkdir -p /sdcard/DCIM/Prueba /sdcard/Download
+adb shell screencap -p /sdcard/DCIM/Prueba/captura1.png; adb shell "cp /sdcard/DCIM/Prueba/captura1.png '/sdcard/Download/captura1 (1).png'"
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/DCIM/Prueba/captura1.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/captura1%20(1).png" >/dev/null
+adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
+sleep 5
+adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
+back; start 10; shot 02-fotos
+t "Álbumes"; shot 03-albumes
+t "Archivos"; shot 04-archivos
+t "Memoria interna"; shot 05-carpetas
+t "Limpieza"; shot 06-limpieza
+t "Buscar" 0 12; shot 07-repetidos
+t "Espacio y basura"; t "Analizar el almacenamiento" 0 15; shot 08-espacio
+back; t "Ajustes"; shot 09-ajustes
+adb logcat -d -b crash > salida/cierres.txt; adb logcat -d '*:E' | tail -300 > salida/errores.txt
+echo "== cierres:"; cat salida/cierres.txt | head -60

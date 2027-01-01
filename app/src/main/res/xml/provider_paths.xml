@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="descargas" path="Download/" />
+    <!-- Explorador: compartir y abrir cualquier archivo del teléfono o de la tarjeta SD -->
+    <external-path name="almacenamiento" path="." />
+    <root-path name="raiz" path="/" />
+    <cache-path name="cache" path="." />
+</paths>
