@@ -24,7 +24,7 @@ sleep 5
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 back; start 12; shot 02-limpio
 t "Remi" -1 5; shot 02-fotos
-adb shell input tap 90 1130; sleep 5; shot 02b-visor; back
+adb shell input tap 90 1130; sleep 6; shot 02b-visor; t "Más" 0 5; shot 02b2-menu; back; back
 arrastrar(){ adb shell input motionevent DOWN $1 $2; y=$2; paso=$(( ($3 - $2) / 8 )); for i in 1 2 3 4 5 6 7 8; do y=$((y + paso)); adb shell input motionevent MOVE $1 $y; done; adb shell input motionevent UP $1 $3; sleep 4; }
 arrastrar 360 840 1400; shot 02c-fondo
 t "Ver el fondo" 0 4; shot 02c2-boton
