@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         acceso = Permisos.acceso(this)
         externa = imagenExterna(intent)
+        if (savedInstanceState == null) Interfaz.limpio = Prefs.portada && externa == null
         val conEntrada = savedInstanceState == null && externa == null && EntradaSegura.permitir()
         setContent {
             var paleta by remember { mutableStateOf(Prefs.paleta) }
@@ -161,6 +162,14 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
     var dialogoFondo by remember { mutableStateOf(false) }
     // «Atrás» en otra sección vuelve a Fotos antes de salir.
     BackHandler(enabled = seccion != Seccion.Fotos && capas.isEmpty() && !panelRemi) { seccion = Seccion.Fotos }
+    // En Fotos, «atrás» primero guarda todo y deja solo el fondo.
+    BackHandler(enabled = seccion == Seccion.Fotos && !Interfaz.limpio && capas.isEmpty() && !panelRemi && !Interfaz.seleccionando) { Interfaz.limpio = true }
+    val oscuroAhora = LocalVidrio.current.oscuro
+    val diaNoche = { alModo(if (oscuroAhora) 1 else 2) }
+    // Destello suave al cambiar entre día y noche
+    val velo = remember { androidx.compose.animation.core.Animatable(0f) }
+    var primera by remember { mutableStateOf(true) }
+    LaunchedEffect(oscuroAhora) { if (primera) primera = false else { velo.snapTo(0.7f); velo.animateTo(0f, androidx.compose.animation.core.tween(650)) } }
 
     Box(Modifier.fillMaxSize()) {
         // Fotos trae su propio fondo a pantalla completa; las demás secciones van sobre el fondo desenfocado.
@@ -170,7 +179,7 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
             androidx.compose.animation.Crossfade(seccion, label = "seccion") { s ->
                 Box(Modifier.fillMaxSize()) {
                     when (s) {
-                        Seccion.Fotos -> PantallaFotos(abrirVisor) { dialogoFondo = true }
+                        Seccion.Fotos -> PantallaFotos(abrirVisor, { dialogoFondo = true }, diaNoche)
                         Seccion.Albumes -> PantallaAlbumes(abrirVisor) { capas += Capa.VerAlbum(it) }
                         Seccion.Archivos -> PantallaArchivos(abrirVisor, { capas += Capa.Editor(it) }, { capas += Capa.Apps }, { capas += Capa.Analizador })
                         Seccion.Limpieza -> PantallaLimpieza(abrirVisor, { capas += Capa.Papelera }) { capas += Capa.Analizador }
@@ -179,7 +188,13 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
                 }
             }
         }
-        androidx.compose.animation.AnimatedVisibility(!Interfaz.seleccionando, modifier = Modifier.align(Alignment.BottomCenter),
+        val soloFondo = Interfaz.limpio && seccion == Seccion.Fotos
+        androidx.compose.animation.AnimatedVisibility(soloFondo && !Interfaz.seleccionando, modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.scaleIn(initialScale = 0.4f) + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.scaleOut(targetScale = 0.6f) + androidx.compose.animation.fadeOut()) {
+            RemiSolo(alMantener = { panelRemi = true }) { Interfaz.limpio = false }
+        }
+        androidx.compose.animation.AnimatedVisibility(!Interfaz.seleccionando && !soloFondo, modifier = Modifier.align(Alignment.BottomCenter),
             enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut()) {
             BarraFlotante(Seccion.entries.filter { it != Seccion.Ajustes }, seccion, alRemi = { panelRemi = true }) { seccion = it }
@@ -192,13 +207,15 @@ private fun Principal(acceso: Acceso, paleta: String, alPaleta: (String) -> Unit
                 Atajo.Limpiar -> seccion = Seccion.Limpieza
                 Atajo.Papelera -> capas += Capa.Papelera
                 Atajo.Fondo -> dialogoFondo = true
-                Atajo.VerFondo -> { seccion = Seccion.Fotos; Cortina.pedir = 2 }
+                Atajo.VerFondo -> { seccion = Seccion.Fotos; Interfaz.limpio = true }
+                Atajo.DiaNoche -> diaNoche()
                 Atajo.Espacio -> capas += Capa.Analizador
                 Atajo.Apps -> capas += Capa.Apps
                 Atajo.Ajustes -> seccion = Seccion.Ajustes
             }
         }
     }
+    if (velo.value > 0.01f) Box(Modifier.fillMaxSize().background((if (oscuroAhora) Color.Black else Color.White).copy(alpha = velo.value)))
     if (dialogoFondo) DialogoFondo { dialogoFondo = false }
     // Capas encima (álbum, papelera, visor). «Atrás» cierra la de arriba.
     capas.forEachIndexed { i, c ->
@@ -285,15 +302,16 @@ private fun PantallaAjustes(acceso: Acceso, paleta: String, alPaleta: (String) -
                 (PALETAS.map { it.id to it.nombre } + (DINAMICO to "Dinámico")).forEach { (id, n) -> FichaVidrio(n, id == paleta) { alPaleta(id) } }
             }
             Text("Modo", Modifier.padding(start = 16.dp, top = 14.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge)
-            androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Sistema", "Cristal claro", "Cristal oscuro").forEachIndexed { i, n -> FichaVidrio(n, i == modo) { alModo(i) } }
+            androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Sistema", "Día", "Noche", "Según la hora").forEachIndexed { i, n -> FichaVidrio(n, i == modo) { alModo(i) } }
             }
             Text("Fondo", Modifier.padding(start = 16.dp, top = 14.dp), style = MaterialTheme.typography.labelLarge)
-            Text("«Automático» usa Noche en modo oscuro y Ángel (animado) en modo claro", Modifier.padding(start = 16.dp, end = 16.dp),
+            Text("«Según la hora»: día de 6:00 a 17:59 y noche el resto. «Automático» usa Ángel (animado) de día y Noche de noche", Modifier.padding(start = 16.dp, end = 16.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.padding(horizontal = 12.dp)) { SelectorFondo() }
             Interruptor("Fondo animado", if (FondoDenia.fallo) "No se pudo cargar el fondo en este teléfono" else "Chispas, estrellas, brillos y movimiento al inclinar", fondoAnimado) { fondoAnimado = it; Prefs.fondoAnimado = it }
-            Interruptor("Empezar con el fondo a la vista", "La cortina de Fotos abre a media pantalla", portada) { portada = it; Prefs.portada = it }
+            Interruptor("Empezar solo con el fondo", "Al abrir se ve el fondo y el botón de Remi; tócalo para ver todo", portada) { portada = it; Prefs.portada = it }
             Interruptor("Animación de entrada", null, entrada) { entrada = it; Prefs.entrada = it }
         }
 

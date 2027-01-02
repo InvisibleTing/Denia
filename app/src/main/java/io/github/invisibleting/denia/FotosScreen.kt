@@ -85,6 +85,8 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.shadow
@@ -124,11 +126,13 @@ object Interfaz {
     var seleccionando by mutableStateOf(false)
     /** Dónde se tocó la última miniatura (en la ventana): el visor crece desde ahí. */
     var origen by mutableStateOf(androidx.compose.ui.geometry.Offset.Unspecified)
+    /** Modo limpio: solo el fondo y el botón de Remi; al tocarlo aparecen la cortina y la barra. */
+    var limpio by mutableStateOf(true)
 }
 
 /** Estado de la cortina de Fotos, para que el botón de Remi y otros puedan moverla. */
 object Cortina {
-    /** 0 = arriba (solo fotos), 1 = a media pantalla, 2 = abajo (se ve todo el fondo). */
+    /** 0 = arriba (solo fotos), 1 = a media pantalla, 2 = escondida (modo limpio). */
     var pedir by mutableStateOf<Int?>(null)
 }
 
@@ -137,7 +141,7 @@ object Cortina {
  * Se arrastra hacia abajo para ver a Remi completa o hacia arriba para ver solo las fotos.
  */
 @Composable
-fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Unit) {
+fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Unit, alDiaNoche: () -> Unit) {
     val todos by Galeria.medios.collectAsState()
     val cargando by Galeria.cargando.collectAsState()
     var filtro by rememberSaveable { mutableStateOf(Filtro.Todo) }
@@ -156,13 +160,14 @@ fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Un
         val anchoTotal = constraints.maxWidth
         val arriba = WindowInsets.statusBars.getTop(dens).toFloat()
         val medio = altoTotal * 0.42f
-        val abajo = altoTotal - WindowInsets.navigationBars.getBottom(dens) - with(dens) { 196.dp.toPx() }   // asoma el título sobre la barra
+        val abajo = altoTotal + with(dens) { 30.dp.toPx() }   // escondida del todo (modo limpio), sombra incluida
         val anclas = remember(altoTotal) { listOf(arriba, medio, abajo) }
-        var pos by remember(altoTotal) { mutableFloatStateOf(if (Prefs.portada) medio else arriba) }
+        var pos by remember(altoTotal) { mutableFloatStateOf(if (Interfaz.limpio) abajo else medio) }
         var animacion by remember { mutableStateOf<Job?>(null) }
 
         fun irA(destino: Float, velocidad: Float = 0f) {
             animacion?.cancel()
+            if (destino >= abajo - 1f) Interfaz.limpio = true   // bajarla del todo = modo limpio
             animacion = scope.launch {
                 animate(pos, destino, velocidad, spring(dampingRatio = 0.82f, stiffness = 320f)) { v, _ -> pos = v }
             }
@@ -207,6 +212,10 @@ fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Un
         }
         // Al seleccionar, la cortina sube para que se vea la barra de acciones.
         LaunchedEffect(Interfaz.seleccionando) { if (Interfaz.seleccionando) irA(arriba) }
+        LaunchedEffect(Interfaz.limpio) {
+            if (Interfaz.limpio) { if (pos < abajo - 1f) irA(abajo) }
+            else if (pos > medio + 1f) irA(medio)
+        }
         LaunchedEffect(Cortina.pedir) { Cortina.pedir?.let { irA(anclas[it]); Cortina.pedir = null } }
 
         // 1) El fondo, a pantalla completa y nítido.
@@ -229,9 +238,11 @@ fun PantallaFotos(abrirVisor: (List<Medio>, Int) -> Unit, cambiarFondo: () -> Un
         Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp)
             .graphicsLayer { alpha = ((pos - arriba) / (medio - arriba)).coerceIn(0f, 1f) },
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonVidrio(if (LocalVidrio.current.oscuro) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                if (LocalVidrio.current.oscuro) "Cambiar a día" else "Cambiar a noche", color = Color.White) { alDiaNoche() }
             BotonVidrio(Icons.Rounded.Wallpaper, "Cambiar fondo", color = Color.White) { cambiarFondo() }
-            BotonVidrio(if (pos > (medio + abajo) / 2) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                "Ver el fondo", color = Color.White) { irA(if (pos > (medio + abajo) / 2) medio else abajo) }
+            BotonVidrio(if (Interfaz.limpio) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                "Ver el fondo", color = Color.White) { if (Interfaz.limpio) Interfaz.limpio = false else irA(abajo) }
         }
 
         // 3) La cortina de cristal con las fotos.

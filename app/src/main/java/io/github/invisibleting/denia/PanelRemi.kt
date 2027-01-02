@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -84,7 +85,8 @@ enum class Atajo(val titulo: String, val icono: ImageVector, val color: Long) {
     Limpiar("Limpiar", Icons.Rounded.CleaningServices, 0xFF4FC3C7),
     Papelera("Papelera", Icons.Rounded.Delete, 0xFFF08A6C),
     Fondo("Fondo", Icons.Rounded.Wallpaper, 0xFFB57BEA),
-    VerFondo("Ver a Remi", Icons.Rounded.Landscape, 0xFFF4A9D6),
+    VerFondo("Solo fondo", Icons.Rounded.Landscape, 0xFFF4A9D6),
+    DiaNoche("Día / Noche", Icons.Rounded.Brightness4, 0xFFF0B84B),
     Espacio("Espacio", Icons.Rounded.PieChart, 0xFF6C9BF0),
     Apps("Apps", Icons.Rounded.Apps, 0xFF6FCF97),
     Ajustes("Ajustes", Icons.Rounded.Settings, 0xFF8E8AA8),

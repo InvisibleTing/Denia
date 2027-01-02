@@ -12,7 +12,7 @@ for i in $(seq 1 60); do [ "$(adb shell getprop init.svc.bootanim | tr -d '\r')"
 adb shell wm size 720x1600; adb shell wm density 280
 adb install -r -g app/build/outputs/apk/release/app-x86_64-release.apk
 adb logcat -c
-start 20; shot 01-inicio
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 2; shot 00a-entrada; sleep 1; shot 00b-entrada; sleep 1; shot 00c-entrada; sleep 1; shot 00d-entrada; sleep 14; shot 01-inicio
 # ── Recorrido propio de cada app: una línea por pantalla ──
 # Fotos de prueba para que la galería no esté vacía (dos iguales para probar la limpieza)
 adb shell mkdir -p /sdcard/DCIM/Prueba /sdcard/Download
@@ -22,7 +22,8 @@ adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
 sleep 5
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
-back; start 10; shot 02-fotos
+back; start 12; shot 02-limpio
+t "Remi" -1 5; shot 02-fotos
 adb shell input tap 90 1130; sleep 5; shot 02b-visor; back
 arrastrar(){ adb shell input motionevent DOWN $1 $2; y=$2; paso=$(( ($3 - $2) / 8 )); for i in 1 2 3 4 5 6 7 8; do y=$((y + paso)); adb shell input motionevent MOVE $1 $y; done; adb shell input motionevent UP $1 $3; sleep 4; }
 arrastrar 360 840 1400; shot 02c-fondo
@@ -39,6 +40,6 @@ t "Limpieza"; shot 06-limpieza
 t "Buscar" 0 12; shot 07-repetidos
 t "Espacio y basura"; t "Analizar el almacenamiento" 0 15; shot 08-espacio
 back; t "Remi" -1 4; t "Ajustes"; shot 09-ajustes
-t "Cristal claro" 0 5; t "Fotos" 0 8; shot 10-claro
+t "Día" 0 5; t "Fotos" 0 8; shot 10-claro
 adb logcat -d -b crash > salida/cierres.txt; adb logcat -d '*:E' | tail -300 > salida/errores.txt
 echo "== cierres:"; cat salida/cierres.txt | head -60

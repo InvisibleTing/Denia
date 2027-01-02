@@ -79,7 +79,11 @@ val LocalVidrio = staticCompositionLocalOf {
 
 @Composable
 fun TemaApp(paleta: String, modo: Int, contenido: @Composable () -> Unit) {
-    val oscuro = when (modo) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+    // Modo 3 «según la hora»: se revisa cada minuto.
+    val hora by androidx.compose.runtime.produceState(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), modo) {
+        while (modo == 3) { kotlinx.coroutines.delay(60_000); value = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    }
+    val oscuro = when (modo) { 1 -> false; 2 -> true; 3 -> hora !in 6..17; else -> isSystemInDarkTheme() }
     val ctx = LocalContext.current
     val p = PALETAS.firstOrNull { it.id == paleta } ?: PALETAS.first()
     // Base: la paleta (o Material You), y encima las superficies de cristal.

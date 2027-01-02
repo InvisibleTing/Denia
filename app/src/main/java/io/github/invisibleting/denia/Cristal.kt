@@ -258,12 +258,12 @@ private fun RowScope.ItemBarra(s: Seccion, sel: Boolean, alTocar: () -> Unit) {
 
 /** Botón redondo con la cara de Remi, un aro de degradado que gira y destellos alrededor. */
 @Composable
-fun BotonRemi(modifier: Modifier = Modifier, alTocar: () -> Unit) {
+fun BotonRemi(modifier: Modifier = Modifier, alMantener: (() -> Unit)? = null, alTocar: () -> Unit) {
     val p = MaterialTheme.colorScheme.primary; val a = MaterialTheme.colorScheme.tertiary
     val inf = rememberInfiniteTransition(label = "remi")
     val giro by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "giro")
     val pulso by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "pulso")
-    Box(modifier.size(64.dp).tocable(alTocar = alTocar), contentAlignment = Alignment.Center) {
+    Box(modifier.size(64.dp).tocable(alMantener = alMantener, alTocar = alTocar), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2
             drawCircle(Brush.radialGradient(listOf(p.copy(alpha = 0.45f + 0.2f * pulso), Color.Transparent), center, r * 1.05f), r * 1.05f)
@@ -273,5 +273,24 @@ fun BotonRemi(modifier: Modifier = Modifier, alTocar: () -> Unit) {
             }
         }
         Image(painterResource(R.drawable.remi_boton), "Remi", Modifier.size(49.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+    }
+}
+
+/**
+ * Modo limpio: solo el botón de Remi flotando sobre el fondo, un poco más grande y con una pista
+ * que se desvanece. Tocar abre la galería; mantener abre los atajos.
+ */
+@Composable
+fun RemiSolo(modifier: Modifier = Modifier, alMantener: () -> Unit, alTocar: () -> Unit) {
+    var pista by remember { mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(4500); pista = false }
+    val alfaPista by animateFloatAsState(if (pista) 1f else 0f, tween(700), label = "pista")
+    val inf = rememberInfiniteTransition(label = "flota")
+    val flota by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(2200), RepeatMode.Reverse), label = "y")
+    Column(modifier.navigationBarsPadding().padding(bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Toca a Remi ✦", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.graphicsLayer { alpha = alfaPista }.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.35f))
+                .padding(horizontal = 14.dp, vertical = 6.dp))
+        BotonRemi(Modifier.padding(top = 8.dp).graphicsLayer { translationY = -8f * flota; scaleX = 1.22f; scaleY = 1.22f }, alMantener, alTocar)
     }
 }
