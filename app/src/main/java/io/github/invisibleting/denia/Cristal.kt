@@ -1,5 +1,8 @@
 package io.github.invisibleting.denia
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -236,7 +239,7 @@ fun BarraFlotante(secciones: List<Seccion>, actual: Seccion, modifier: Modifier 
             Box(Modifier.width(68.dp))
             secciones.drop(mitad).forEach { s -> ItemBarra(s, s == actual) { alElegir(s) } }
         }
-        BotonRemi(Modifier.align(Alignment.TopCenter), alRemi)
+        BotonRemi(Modifier.align(Alignment.TopCenter), alTocar = alRemi)
     }
 }
 
@@ -291,6 +294,6 @@ fun RemiSolo(modifier: Modifier = Modifier, alMantener: () -> Unit, alTocar: () 
         Text("Toca a Remi ✦", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.graphicsLayer { alpha = alfaPista }.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.35f))
                 .padding(horizontal = 14.dp, vertical = 6.dp))
-        BotonRemi(Modifier.padding(top = 8.dp).graphicsLayer { translationY = -8f * flota; scaleX = 1.22f; scaleY = 1.22f }, alMantener, alTocar)
+        BotonRemi(Modifier.padding(top = 8.dp).graphicsLayer { translationY = -8f * flota; scaleX = 1.22f; scaleY = 1.22f }, alMantener = alMantener, alTocar = alTocar)
     }
 }

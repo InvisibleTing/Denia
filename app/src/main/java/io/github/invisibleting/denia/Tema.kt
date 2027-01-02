@@ -1,5 +1,7 @@
 package io.github.invisibleting.denia
 
+import androidx.compose.runtime.getValue
+
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme

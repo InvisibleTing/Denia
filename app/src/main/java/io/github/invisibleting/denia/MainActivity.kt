@@ -1,5 +1,8 @@
 package io.github.invisibleting.denia
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+
 import android.os.Bundle
 import android.content.Intent
 import androidx.activity.compose.BackHandler
