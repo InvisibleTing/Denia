@@ -31,7 +31,7 @@ t "Ver el fondo" 0 4; shot 02c2-boton
 arrastrar 200 1150 250; shot 02d-arriba
 arrastrar 200 700 1300; shot 02g-lista
 t "Remi" -1 4; shot 02e-panel
-t "Buscar" 0 4; adb shell input text captura; sleep 4; shot 02f-buscar; back; back
+t "Buscar" 0 4; adb shell input text captura; sleep 4; shot 02f-buscar; back
 t "Álbumes"; shot 03-albumes
 adb shell input swipe 180 600 180 600 1200; sleep 3; shot 03b-menu-album; back
 t "Archivos"; shot 04-archivos
@@ -41,5 +41,6 @@ t "Buscar" 0 12; shot 07-repetidos
 t "Espacio y basura"; t "Analizar el almacenamiento" 0 15; shot 08-espacio
 back; t "Remi" -1 4; t "Ajustes"; shot 09-ajustes
 t "Día" 0 5; t "Fotos" 0 8; shot 10-claro
+t "Cambiar a noche" 0 6; shot 11-noche; back 4; shot 12-limpio-otra-vez
 adb logcat -d -b crash > salida/cierres.txt; adb logcat -d '*:E' | tail -300 > salida/errores.txt
 echo "== cierres:"; cat salida/cierres.txt | head -60
