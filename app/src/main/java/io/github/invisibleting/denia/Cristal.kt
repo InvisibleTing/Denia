@@ -297,3 +297,12 @@ fun RemiSolo(modifier: Modifier = Modifier, alMantener: () -> Unit, alTocar: () 
         BotonRemi(Modifier.padding(top = 8.dp).graphicsLayer { translationY = -8f * flota; scaleX = 1.22f; scaleY = 1.22f }, alMantener = alMantener, alTocar = alTocar)
     }
 }
+
+/** Menú desplegable de cristal (en lugar del menú gris de Android). */
+@Composable
+fun MenuVidrio(abierto: Boolean, alCerrar: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
+    val v = LocalVidrio.current
+    androidx.compose.material3.DropdownMenu(abierto, alCerrar, shape = RoundedCornerShape(22.dp),
+        containerColor = if (v.oscuro) Color(0xF21C1733) else Color(0xF7FFF8FC),
+        border = androidx.compose.foundation.BorderStroke(1.dp, v.borde), shadowElevation = 12.dp, content = contenido)
+}

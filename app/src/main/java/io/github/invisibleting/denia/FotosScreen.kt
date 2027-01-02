@@ -375,7 +375,9 @@ private fun FilaRecuerdos(recuerdos: List<Recuerdo>, abrirVisor: (List<Medio>, I
         itemsIndexed(recuerdos, key = { _, r -> r.titulo }) { i, r ->
             val entrada = remember { Animatable(0f) }
             LaunchedEffect(Unit) { delay(70L * i); entrada.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 260f)) }
-            val portada = remember(r) { r.medios.firstOrNull { !it.esVideo } ?: r.medios.first() }
+            val portada = remember(r) {
+                r.medios.firstOrNull { !it.esVideo && !esCaptura(it) } ?: r.medios.firstOrNull { !it.esVideo } ?: r.medios.first()
+            }
             // Zoom lento de la foto (efecto «Ken Burns»), cada tarjeta a su ritmo.
             val zoom by rememberInfiniteTransition(label = "zoom").animateFloat(1f, 1.14f,
                 infiniteRepeatable(tween(7000 + i * 900, easing = LinearEasing), RepeatMode.Reverse), label = "z")
@@ -515,4 +517,10 @@ fun AccionBarra(icono: ImageVector, texto: String, color: Color = MaterialTheme.
         Icon(icono, texto, tint = color, modifier = Modifier.size(22.dp))
         Text(texto, fontSize = 11.sp, color = color, modifier = Modifier.padding(top = 2.dp))
     }
+}
+
+/** ¿Es una captura de pantalla o de la propia Remi? (para no usarla de portada) */
+fun esCaptura(m: Medio): Boolean {
+    val n = (m.nombre + " " + m.carpeta).lowercase()
+    return listOf("screenshot", "captura", "screen", "remi", "denia").any { it in n }
 }

@@ -1,5 +1,7 @@
 package io.github.invisibleting.denia
 
+import androidx.compose.ui.unit.sp
+
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -112,7 +114,7 @@ fun PantallaAlbumes(abrirVisor: (List<Medio>, Int) -> Unit, abrirAlbum: (Album) 
             EncabezadoVidrio("Álbumes", "${albumes.size} carpetas · ${todos.size} archivos", Modifier.padding(start = 0.dp)) {
                 Box {
                     BotonVidrio(Icons.AutoMirrored.Rounded.Sort, "Ordenar") { menuOrden = true }
-                    DropdownMenu(menuOrden, { menuOrden = false }) {
+                    MenuVidrio(menuOrden, { menuOrden = false }) {
                         ORDENES.forEachIndexed { i, n ->
                             DropdownMenuItem(text = { Text(n) }, onClick = { orden = i; Prefs.ordenAlbumes = i; menuOrden = false },
                                 trailingIcon = { if (i == orden) Icon(Icons.Rounded.Check, null) })
@@ -123,9 +125,9 @@ fun PantallaAlbumes(abrirVisor: (List<Medio>, Int) -> Unit, abrirAlbum: (Album) 
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AccesoEspecial("Favoritos", favoritos.size, Icons.Rounded.Favorite, Color(0xFFFF7AA8), Modifier.weight(1f)) {
-                    if (favoritos.isNotEmpty()) abrirAlbum(Album(ALBUM_FAVORITOS, "Favoritos", "", favoritos.first(), favoritos.size, 0, favoritos.sumOf { it.tamano }))
-                    else Toast.makeText(ctx, "Marca fotos con ♥ para verlas aquí", Toast.LENGTH_SHORT).show()
+                // Favoritos solo aparece cuando hay alguno
+                if (favoritos.isNotEmpty()) AccesoEspecial("Favoritos", favoritos.size, Icons.Rounded.Favorite, Color(0xFFFF7AA8), Modifier.weight(1f)) {
+                    abrirAlbum(Album(ALBUM_FAVORITOS, "Favoritos", "", favoritos.first(), favoritos.size, 0, favoritos.sumOf { it.tamano }))
                 }
                 AccesoEspecial("Videos", videos.size, Icons.Rounded.PlayCircle, Color(0xFF8FA8FF), Modifier.weight(1f)) {
                     if (videos.isNotEmpty()) abrirAlbum(Album(ALBUM_VIDEOS, "Videos", "", videos.first(), videos.size, videos.size, videos.sumOf { it.tamano }))
@@ -148,9 +150,11 @@ fun PantallaAlbumes(abrirVisor: (List<Medio>, Int) -> Unit, abrirAlbum: (Album) 
 
 @Composable
 private fun AccesoEspecial(nombre: String, n: Int, icono: ImageVector, color: Color, modifier: Modifier, alTocar: () -> Unit) {
-    Row(modifier.vidrio(RoundedCornerShape(20.dp)).clickable(onClick = alTocar).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(color.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-            Icon(icono, null, tint = color, modifier = Modifier.size(22.dp))
+    Row(modifier.tocable(alTocar = alTocar).vidrio(RoundedCornerShape(24.dp))
+        .background(Brush.linearGradient(listOf(color.copy(alpha = 0.2f), Color.Transparent))).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(color, color.copy(red = color.red * 0.75f)))),
+            contentAlignment = Alignment.Center) {
+            Icon(icono, null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
         Column(Modifier.padding(start = 12.dp)) {
             Text(nombre, fontWeight = FontWeight.SemiBold)
@@ -162,8 +166,8 @@ private fun AccesoEspecial(nombre: String, n: Int, icono: ImageVector, color: Co
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TarjetaAlbum(a: Album, anclada: Boolean, bloqueada: Boolean, alTocar: () -> Unit, alMantener: () -> Unit) {
-    val forma = RoundedCornerShape(24.dp)
-    Box(Modifier.fillMaxWidth().aspectRatio(0.82f).vidrio(forma).combinedClickable(onClick = alTocar, onLongClick = alMantener)) {
+    val forma = RoundedCornerShape(30.dp)
+    Box(Modifier.fillMaxWidth().aspectRatio(0.8f).tocable(alMantener = alMantener, alTocar = alTocar).vidrio(forma)) {
         AsyncImage(Miniatura(a.portada, 512), a.nombre,
             Modifier.fillMaxSize().then(if (bloqueada) Modifier.blur(24.dp) else Modifier), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
@@ -171,13 +175,16 @@ private fun TarjetaAlbum(a: Album, anclada: Boolean, bloqueada: Boolean, alTocar
         if (anclada) Icon(Icons.Rounded.PushPin, null, tint = Color.White,
             modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).padding(5.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-            Text(a.nombre, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(a.nombre, color = Color.White, fontWeight = FontWeight.Black, fontSize = 19.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.copy(
+                    shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)))
             Text(buildString {
                 append("${a.cantidad}")
-                if (a.videos > 0) append(" · ${a.videos} videos")
+                if (a.videos > 0) append(" · ▶ ${a.videos}")
                 append(" · ${tamanoLegible(a.tamano)}")
-            }, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1,
+                modifier = Modifier.padding(top = 5.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.22f))
+                    .padding(horizontal = 10.dp, vertical = 3.dp))
         }
     }
 }

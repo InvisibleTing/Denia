@@ -451,7 +451,7 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
                 IconButton(onClick = { dialogo = Dialogo.Borrar(elegidos()) }) { Icon(Icons.Rounded.Delete, "Eliminar") }
                 Box {
                     IconButton(onClick = { menuSel = true }) { Icon(Icons.Rounded.MoreVert, "Más") }
-                    DropdownMenu(menuSel, { menuSel = false }) {
+                    MenuVidrio(menuSel, { menuSel = false }) {
                         val e = elegidos()
                         DropdownMenuItem(text = { Text("Elegir todo") }, onClick = { menuSel = false; seleccion = lista.map { it.path }.toSet() })
                         DropdownMenuItem(text = { Text(if (e.size == 1) "Renombrar" else "Renombrar en lote") }, onClick = {
@@ -484,7 +484,7 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
             if (p.ruta != null && p.categoria == null) IconButton(onClick = { textoBusqueda = ""; buscando = true }) { Icon(Icons.Rounded.Search, "Buscar") }
             Box {
                 IconButton(onClick = { menuOrden = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, "Ordenar") }
-                DropdownMenu(menuOrden, { menuOrden = false }) {
+                MenuVidrio(menuOrden, { menuOrden = false }) {
                     Orden.entries.forEach { o ->
                         DropdownMenuItem(text = { Text(o.titulo + if (o == orden) (if (desc) "  ↓" else "  ↑") else "") }, onClick = {
                             if (o == orden) desc = !desc else { orden = o; desc = o != Orden.Nombre }
@@ -498,7 +498,7 @@ private fun ListaArchivos(p: Pestana, abrirVisor: (List<Medio>, Int) -> Unit, ab
             }
             Box {
                 IconButton(onClick = { menuMas = true }) { Icon(Icons.Rounded.MoreVert, "Más") }
-                DropdownMenu(menuMas, { menuMas = false }) {
+                MenuVidrio(menuMas, { menuMas = false }) {
                     DropdownMenuItem(text = { Text(if (ocultos) "Esconder archivos ocultos" else "Ver archivos ocultos") },
                         onClick = { ocultos = !ocultos; Prefs.verOcultos = ocultos; menuMas = false })
                     p.ruta?.let { r ->
